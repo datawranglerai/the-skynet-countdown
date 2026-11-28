@@ -44,6 +44,7 @@ export default defineRailway(() => {
     source: image(tailscaleImage),
     start: startScript(new URL("./scripts/skynet-db-gateway.sh", import.meta.url)),
     replicas: { "europe-west4-drams3a": 1 },
+    deploy: { limitOverride: { containers: { cpu: 1, memoryBytes: 2000000000 } } },
     env: {
       TS_AUTHKEY: preserve(),
       TS_AUTH_ONCE: "true",
