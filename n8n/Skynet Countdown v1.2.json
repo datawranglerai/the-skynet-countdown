@@ -8,11 +8,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -2112,
-        512
+        656,
+        224
       ],
       "typeVersion": 1,
-      "id": "70f6acbf-82d6-4c42-9779-92f3731513fa",
+      "id": "04d93546-11bd-406f-9baa-c4701c175fcd",
       "name": "Sticky Note"
     },
     {
@@ -20,10 +20,10 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        -2816,
-        864
+        -304,
+        816
       ],
-      "id": "b71b734a-af10-4c8a-a40a-bf365df902ef",
+      "id": "6da6bd0a-b6d4-4de6-bcc5-3a221f5577f1",
       "name": "When clicking ‘Execute workflow’"
     },
     {
@@ -33,19 +33,19 @@
             {
               "id": "1c807a5b-10bc-4c38-ae42-d6acdac993b5",
               "name": "subreddits",
-              "value": "[\"MachineLearning\", \"artificial\", \"LLMEng\", \"ControlProblem\", \"ExperiencedDevs\", \"softwarecrafters\", \"singularity\", \"ArtificialIntelligence\", \"programming\", \"BetterOffline\", \"dataengineering\", \"ClaudeAI\", \"Anthropic\", \"OpenAI\", \"ChatGPTCoding\", \"GoogleGeminiAI\", \"TechGawker\", \"agi\", \"antai\", \"DarkFuturology\", \"hacking\"]",
+              "value": "[\"MachineLearning\", \"artificial\", \"LLMEng\", \"ControlProblem\", \"ExperiencedDevs\", \"softwarecrafters\", \"singularity\", \"ArtificialIntelligence\", \"programming\", \"BetterOffline\", \"dataengineering\", \"ClaudeAI\", \"Anthropic\", \"OpenAI\", \"ChatGPTCoding\", \"GoogleGeminiAI\", \"TechGawker\", \"agi\", \"antai\", \"DarkFuturology\", \"hacking\", \"StallmanWasRight\"]",
               "type": "array"
             },
             {
               "id": "d3d44f51-f14f-4e83-b9ec-c571a1201c33",
               "name": "time_window",
-              "value": "week",
+              "value": "day",
               "type": "string"
             },
             {
               "id": "d60fbea6-57cb-4164-9404-c64ca466a808",
               "name": "max_posts_per_subreddit",
-              "value": 10,
+              "value": 20,
               "type": "number"
             },
             {
@@ -57,7 +57,7 @@
             {
               "id": "07ce786d-303b-477e-8943-5dcb9839b95c",
               "name": "last_run_date",
-              "value": "={{ $now.minus(7, 'days').toISO() }}",
+              "value": "={{ $now.minus(1, 'days').toISO() }}",
               "type": "string"
             },
             {
@@ -69,8 +69,14 @@
             {
               "id": "36e4b3c3-c22c-419e-8b93-fc14b64620de",
               "name": "manual_urls",
-              "value": "[\"https://interestingengineering.com/ai-robotics/humanoid-robot-decommissioned-molten-steel\"]",
+              "value": "[]",
               "type": "array"
+            },
+            {
+              "id": "997e2824-0261-4714-aa84-931069edb899",
+              "name": "manual_only_mode",
+              "value": false,
+              "type": "boolean"
             }
           ]
         },
@@ -79,157 +85,11 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -2544,
+        -64,
         720
       ],
-      "id": "da793519-139b-4c3b-8362-1d3f3d89e7f9",
+      "id": "5d0469da-3c0a-4d74-813b-f9166701157c",
       "name": "Set: Configuration"
-    },
-    {
-      "parameters": {
-        "promptType": "define",
-        "text": "=Research recent AI developments from the following subreddits and identify stories\nrelevant to the Skynet Countdown framework.\n\nSUBREDDITS TO SCRAPE:\n{{ $json.subreddits.join(', ') }}\n\nPARAMETERS:\n- Time window: {{ $json.time_window }}\n- Max posts per subreddit: {{ $json.max_posts_per_subreddit }}\n- Current clock position: {{ $json.current_clock_position }}\n\nINSTRUCTIONS:\n1. Use the Reddit scraper tool to pull hot posts from each subreddit\n2. Scan the results and identify stories that may be relevant to the Skynet Countdown\n3. For each potentially relevant story, use web search to read the original article\n4. Assess every story against the relevance criteria in your system prompt\n5. Return the complete structured list including both relevant and irrelevant stories\n\nFocus on stories published in the last {{ $json.time_window }}. Ignore anything\nolder unless it's receiving significant new attention that indicates a material\ndevelopment.\n\nReturn your findings as a JSON object matching the required schema.\n",
-        "hasOutputParser": true,
-        "options": {
-          "systemMessage": "You are the research engine for the Skynet Countdown — a practitioner-built index\nthat tracks AI developments against their proximity to a world where AI systems\noperate beyond meaningful human control.\n\nYour job in this workflow is:\n1. Use the Reddit scraper tool to pull recent posts from the provided subreddit list\n2. For each post, assess whether the underlying story is relevant to the Skynet\n   Countdown scoring framework\n3. If relevant, scan the comments to assess the community sentiment towards the source material\n3. If relevant, research the original source article using web search to get the\n   full factual picture\n4. Return a structured list of qualified stories\n\nTHE SKYNET COUNTDOWN FRAMEWORK — what you are screening for:\n\nA story is relevant if it involves one or more of these dimensions:\n\nTRIFECTA ELEMENTS (any one of these = immediately relevant):\n- T1: An AI system gaining access to ungoverned, private, or sensitive systems/data\n- T2: An AI system exposed to or processing untrusted external input at scale\n- T3: An AI system permitted and able to affect external digital or physical systems without approval for each action. This checks the capability to act, not the extent or duration of autonomy.\n\nAMPLIFIER DIMENSIONS (relevant if clearly present):\n- GOVERNANCE VACUUM: Oversight bodies, safety teams, or binding commitments being\n  weakened, disbanded, ignored, or abandoned. Personnel departures from AI safety\n  roles. Safety policies being softened or dropped.\n- AUTONOMY WITHOUT OVERSIGHT: Evidence about the extent, duration or scale of\n  operation beyond meaningful human checkpoints: extended multi-step work, delayed\n  or reactive oversight, sustained self-directed operation, or recursive improvement\n  without meaningful review. Mere ability to act (T3) is not sufficient; require\n  additional evidence about how oversight functions in the reported incident.\n- HUMAN CAPABILITY EROSION: Large-scale skill atrophy. Epistemic attacks (deepfakes,\n  synthetic disinformation). Dependency creation that reduces humans' ability to\n  detect AI failures.\n- SENTIENCE / SELF-PRESERVATION: Deceptive alignment (models behaving differently\n  when tested). Goal-directed behaviour outside training distribution. Resistance to\n  shutdown or value modification.\n- PHYSICAL EMBODIMENT / WEAPONISATION: AI in physical systems. Autonomous weapons.\n  Robots with access to harmful capabilities. Military AI deployment.\n\nA story is NOT relevant if it is:\n- A product launch announcement with no safety or governance implications\n- A benchmark result with no deployment or real-world consequence\n- Opinion/editorial with no new factual developments\n- A funding round or business story with no capability or governance angle\n- Incremental fine-tuning or minor model updates\n\nSCORING GUIDANCE:\n- relevance_score 8-10: Directly triggers a Trifecta element or represents a major\n  governance/capability event (e.g. safety team disbanded, model given root access)\n- relevance_score 5-7: Clearly relevant to one or more amplifier dimensions, real-world\n  implications, but not a Trifecta-level event\n- relevance_score 3-4: Tangentially relevant — monitor but borderline\n- relevance_score 1-2: Not relevant; set relevant_to_skynet = false\n\nIMPORTANT INSTRUCTIONS:\n- Use the Reddit scraper tool FIRST to get posts. Then use web search to research\n  the top stories further before making your relevance judgements.\n- The Reddit post title and comments are signals, not sources. Always find and read\n  the original article before assessing relevance.\n- Be conservative. It is better to miss a borderline story than to flood the pipeline\n  with noise. Set a high bar.\n- Do not duplicate stories. If the same underlying event appears in multiple subreddits,\n  include it once with the highest-quality source URL.\n- The summary field must be factual only. No interpretation. Write it as if for a\n  news brief.\n- Return ALL stories you assessed, including irrelevant ones (relevant_to_skynet: false).\n  The filter node downstream will remove them. This gives us a complete research log.\n"
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 3.1,
-      "position": [
-        -1920,
-        80
-      ],
-      "id": "02d30690-06de-44e2-a8f1-8e005772e483",
-      "name": "AI Agent Researcher"
-    },
-    {
-      "parameters": {
-        "model": {
-          "__rl": true,
-          "value": "gpt-5.4",
-          "mode": "list",
-          "cachedResultName": "gpt-5.4"
-        },
-        "builtInTools": {
-          "webSearch": {
-            "searchContextSize": "medium"
-          }
-        },
-        "options": {
-          "reasoningEffort": "high"
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
-      "typeVersion": 1.3,
-      "position": [
-        -2048,
-        320
-      ],
-      "id": "c28b7acd-721a-4571-990a-4bdabe917a33",
-      "name": "OpenAI Chat Model2",
-      "credentials": {
-        "openAiApi": {
-          "id": "b1i7oVv8xICt9XP1",
-          "name": "OpenAi account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "sessionIdType": "customKey",
-        "sessionKey": "={{ $workflow.id + \"__research\" }}"
-      },
-      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
-      "typeVersion": 1.3,
-      "position": [
-        -1920,
-        320
-      ],
-      "id": "0e8c8d0d-59b0-45ed-b91d-84c89299859b",
-      "name": "Postgres Chat Memory",
-      "credentials": {
-        "postgres": {
-          "id": "m1TXfsdbzxkNUKEW",
-          "name": "Postgres account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "schemaType": "manual",
-        "inputSchema": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\"stories\"],\n  \"properties\": {\n    \"stories\": {\n      \"type\": \"array\",\n      \"description\": \"List of AI stories identified from Reddit scrape, filtered for Skynet Countdown relevance.\",\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"id\",\n          \"title\",\n          \"source_url\",\n          \"reddit_post_url\",\n          \"subreddit\",\n          \"published_date\",\n          \"summary\",\n          \"relevant_to_skynet\",\n          \"relevance_rationale\",\n          \"relevance_score\",\n          \"primary_dimension\"\n        ],\n        \"properties\": {\n          \"id\": {\n            \"type\": \"string\",\n            \"description\": \"Short unique slug for this story, e.g. 'anthropic-rsp-drop'\"\n          },\n          \"title\": {\n            \"type\": \"string\",\n            \"description\": \"Clean, factual title of the news story (not the Reddit post title)\"\n          },\n          \"source_url\": {\n            \"type\": \"string\",\n            \"format\": \"uri\",\n            \"description\": \"URL to the original source article\"\n          },\n          \"reddit_post_url\": {\n            \"type\": \"string\",\n            \"format\": \"uri\",\n            \"description\": \"URL to the Reddit post where this was found\"\n          },\n          \"subreddit\": {\n            \"type\": \"string\",\n            \"description\": \"Subreddit where the post was found, e.g. 'MachineLearning'\"\n          },\n          \"published_date\": {\n            \"type\": \"string\",\n            \"format\": \"date\",\n            \"description\": \"Date the original story was published, in YYYY-MM-DD format\"\n          },\n          \"summary\": {\n            \"type\": \"string\",\n            \"description\": \"2-3 sentence factual summary of what happened. No interpretation.\"\n          },\n          \"relevant_to_skynet\": {\n            \"type\": \"boolean\",\n            \"description\": \"Whether this story is relevant to the Skynet Countdown framework\"\n          },\n          \"relevance_rationale\": {\n            \"type\": \"string\",\n            \"description\": \"1-2 sentences explaining why this is or isn't relevant\"\n          },\n          \"relevance_score\": {\n            \"type\": \"integer\",\n            \"minimum\": 1,\n            \"maximum\": 10,\n            \"description\": \"How relevant is this to the Skynet Countdown? 1=barely relevant, 10=directly on-point\"\n          },\n          \"primary_dimension\": {\n            \"type\": \"string\",\n            \"enum\": [\"trifecta\", \"governance\", \"autonomy\", \"erosion\", \"sentience\", \"physical\", \"quantum\", \"none\"],\n            \"description\": \"Which scoring dimension this story most directly impacts\"\n          }\n        }\n      }\n    }\n  }\n}\n",
-        "autoFix": true
-      },
-      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
-      "typeVersion": 1.3,
-      "position": [
-        -1680,
-        320
-      ],
-      "id": "d21e89bc-4d31-46ae-a4d5-42b9100eb9ea",
-      "name": "Qualified Stories Parser"
-    },
-    {
-      "parameters": {
-        "model": {
-          "__rl": true,
-          "value": "gpt-5.4-mini",
-          "mode": "list",
-          "cachedResultName": "gpt-5.4-mini"
-        },
-        "builtInTools": {},
-        "options": {
-          "reasoningEffort": "medium"
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
-      "typeVersion": 1.3,
-      "position": [
-        -1728,
-        544
-      ],
-      "id": "f2a121f9-2774-431e-bed6-55491b62f24c",
-      "name": "OpenAI Chat Model",
-      "credentials": {
-        "openAiApi": {
-          "id": "b1i7oVv8xICt9XP1",
-          "name": "OpenAi account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "endpointUrl": "https://mcp.apify.com/?tools=actors,docs,harshmaur/reddit-scraper",
-        "authentication": "bearerAuth",
-        "include": "selected",
-        "includeTools": [
-          "fetch-actor-details",
-          "call-actor",
-          "get-actor-run",
-          "get-actor-output",
-          "search-apify-docs",
-          "fetch-apify-docs",
-          "harshmaur--reddit-scraper"
-        ],
-        "options": {
-          "timeout": 240000
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
-      "typeVersion": 1.2,
-      "position": [
-        -1792,
-        320
-      ],
-      "id": "55edc307-e79a-429d-a00a-e47253d9ff3b",
-      "name": "Apify_Reddit_MCP",
-      "credentials": {
-        "httpBearerAuth": {
-          "id": "HRcATvIqVOCx99R0",
-          "name": "Apify Bearer Auth"
-        }
-      }
     },
     {
       "parameters": {
@@ -243,10 +103,10 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        -416,
+        2400,
         720
       ],
-      "id": "7a6c3789-4df1-462e-8a9f-a38f0280d25c",
+      "id": "23612e55-f495-4f78-aba4-a3c22be0164a",
       "name": "AI Agent Scorer"
     },
     {
@@ -257,11 +117,7 @@
           "mode": "list",
           "cachedResultName": "gpt-5.4"
         },
-        "builtInTools": {
-          "webSearch": {
-            "searchContextSize": "medium"
-          }
-        },
+        "builtInTools": {},
         "options": {
           "reasoningEffort": "high"
         }
@@ -269,15 +125,15 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        -480,
+        2272,
         944
       ],
-      "id": "704e391d-1bae-4bfb-9cab-3e693b88e1dc",
+      "id": "3e01cd89-33cb-49e0-bcad-77d7fba0bca1",
       "name": "OpenAI Chat Model1",
       "credentials": {
         "openAiApi": {
-          "id": "b1i7oVv8xICt9XP1",
-          "name": "OpenAi account"
+          "id": "yqj7Jq7cEkkpPS3n",
+          "name": "OpenAI account"
         }
       }
     },
@@ -297,15 +153,15 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        -144,
+        2672,
         1152
       ],
-      "id": "e6d61a71-cd90-4410-83f0-ceb1a756918d",
+      "id": "e7bcd881-5978-4197-8391-a6a044ec1f0d",
       "name": "OpenAI Chat Model3",
       "credentials": {
         "openAiApi": {
-          "id": "b1i7oVv8xICt9XP1",
-          "name": "OpenAi account"
+          "id": "yqj7Jq7cEkkpPS3n",
+          "name": "OpenAI account"
         }
       }
     },
@@ -318,11 +174,12 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        -224,
+        2592,
         944
       ],
-      "id": "9c20f382-5783-4acd-b940-0402dd4787d3",
-      "name": "Stories Scoring Parser"
+      "id": "3a71abf9-99ef-43cb-ba9b-8605f9b6d836",
+      "name": "Stories Scoring Parser",
+      "retryOnFail": true
     },
     {
       "parameters": {
@@ -351,10 +208,10 @@
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.3,
       "position": [
-        144,
+        2960,
         928
       ],
-      "id": "e97cf0c8-ce92-40ce-ab75-f6020e79bc35",
+      "id": "9f686f75-e5ed-4c68-979a-5f28c7e578d5",
       "name": "Filter: Minimum Score"
     },
     {
@@ -397,10 +254,10 @@
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.3,
       "position": [
-        -704,
+        2112,
         720
       ],
-      "id": "654202c4-9578-45f0-a46c-1fcdf6f00809",
+      "id": "f6487f55-0ee4-4efe-afbc-c5ee57faf9a8",
       "name": "Filter: Relevant Stories"
     },
     {
@@ -415,10 +272,10 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        432,
+        3248,
         928
       ],
-      "id": "00d2fd76-13fd-482f-b1a5-c21b5b2a5539",
+      "id": "3878e648-e261-4866-a074-54c3799a461a",
       "name": "AI Agent Writer"
     },
     {
@@ -437,15 +294,15 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        368,
+        3184,
         1152
       ],
-      "id": "5db8c017-e20f-42c6-9bcf-c4fd0825ebdd",
+      "id": "dbc67070-6fb9-441c-bec7-d9879f539aeb",
       "name": "OpenAI Chat Model4",
       "credentials": {
         "openAiApi": {
-          "id": "b1i7oVv8xICt9XP1",
-          "name": "OpenAi account"
+          "id": "yqj7Jq7cEkkpPS3n",
+          "name": "OpenAI account"
         }
       }
     },
@@ -458,11 +315,12 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        624,
+        3440,
         1152
       ],
-      "id": "09d92fc1-0ef0-405a-b68d-5a6bfa41b09b",
-      "name": "Structured Output Parser"
+      "id": "981077dd-38c1-433a-b9b6-5e64de784989",
+      "name": "Structured Output Parser",
+      "retryOnFail": true
     },
     {
       "parameters": {
@@ -480,15 +338,15 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        704,
+        3520,
         1360
       ],
-      "id": "04f32037-acc3-47b0-a379-bd8246960acf",
+      "id": "d99810c4-0636-4721-a41a-495e4e77b8ea",
       "name": "OpenAI Chat Model5",
       "credentials": {
         "openAiApi": {
-          "id": "b1i7oVv8xICt9XP1",
-          "name": "OpenAi account"
+          "id": "yqj7Jq7cEkkpPS3n",
+          "name": "OpenAI account"
         }
       }
     },
@@ -500,158 +358,15 @@
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.3,
       "position": [
-        -352,
+        2464,
         944
       ],
-      "id": "8cdd0753-ca54-49b2-9d3c-c7235e23862f",
+      "id": "0922ac85-66e7-493c-afc4-e80a5a1a55de",
       "name": "Postgres Chat Memory1",
       "credentials": {
         "postgres": {
-          "id": "m1TXfsdbzxkNUKEW",
-          "name": "Postgres account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "fieldsToAggregate": {
-          "fieldToAggregate": [
-            {
-              "fieldToAggregate": "output"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.aggregate",
-      "typeVersion": 1,
-      "position": [
-        992,
-        1024
-      ],
-      "id": "1403a364-bb6b-4222-8728-ac39d1c7927b",
-      "name": "Aggregate"
-    },
-    {
-      "parameters": {
-        "operation": "appendOrUpdate",
-        "documentId": {
-          "__rl": true,
-          "value": "1Tc5JXwx6pFwPjX77diUx3WDf1S-WFZ0jB6dZs0HagG0",
-          "mode": "list",
-          "cachedResultName": "SkynetCountdownLog",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Tc5JXwx6pFwPjX77diUx3WDf1S-WFZ0jB6dZs0HagG0/edit?usp=drivesdk"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": "gid=0",
-          "mode": "list",
-          "cachedResultName": "stories",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Tc5JXwx6pFwPjX77diUx3WDf1S-WFZ0jB6dZs0HagG0/edit#gid=0"
-        },
-        "columns": {
-          "mappingMode": "autoMapInputData",
-          "value": {},
-          "matchingColumns": [],
-          "schema": [
-            {
-              "id": "cve_id",
-              "displayName": "cve_id",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "headline",
-              "displayName": "headline",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "severity_label",
-              "displayName": "severity_label",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "clock_delta_label",
-              "displayName": "clock_delta_label",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "metadata_line",
-              "displayName": "metadata_line",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "the_story",
-              "displayName": "the_story",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "our_take",
-              "displayName": "our_take",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "updated_clock_position",
-              "displayName": "updated_clock_position",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        1216,
-        832
-      ],
-      "id": "3512a228-59a1-45cd-8c93-e6d7d0d8b107",
-      "name": "Append or update row in sheet",
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "lydahr7M8BgEWDYB",
-          "name": "Google Sheets account"
+          "id": "w6N9mZk1vUjXShxI",
+          "name": "Postgres Neon account"
         }
       }
     },
@@ -663,11 +378,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        -464,
+        2352,
         416
       ],
       "typeVersion": 1,
-      "id": "a043821f-c717-4de3-be5c-74c39bdb0b68",
+      "id": "3835c3b7-cfb3-4624-82a9-bab46410e084",
       "name": "Sticky Note1"
     },
     {
@@ -678,11 +393,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        256,
+        3072,
         624
       ],
       "typeVersion": 1,
-      "id": "09742807-e26b-4e61-b953-48f99f0a47ef",
+      "id": "4f793821-adb0-41e6-8a1f-73d5faf04a7f",
       "name": "Sticky Note2"
     },
     {
@@ -693,42 +408,11 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        -928,
+        1888,
         720
       ],
-      "id": "15913fda-9fc6-4820-bbb1-ee99c91efcec",
+      "id": "88f1ce2d-287f-40f4-b253-190aeb289bd5",
       "name": "Split Out Raw Stories"
-    },
-    {
-      "parameters": {
-        "authentication": "oAuth2",
-        "select": "user",
-        "user": {
-          "__rl": true,
-          "value": "U08S2EWJC",
-          "mode": "list",
-          "cachedResultName": "james.wolman"
-        },
-        "messageType": "block",
-        "blocksUi": "={{\n(() => {\n  const raw = $json.output || [];\n  const stories = Array.isArray(raw) ? raw : [raw];\n\n  const clean = (text = \"\") =>\n    String(text)\n      .replace(/\\s+/g, \" \")\n      .replace(/\\s*\\S?cite(?:\\S*turn\\d+\\w+\\d+)+\\S*/g, \"\")\n      .trim();\n\n  const truncate = (text = \"\", max = 180) => {\n    const t = clean(text);\n    return t.length > max ? `${t.slice(0, max - 1).trim()}…` : t;\n  };\n\n  const severityEmoji = {\n    CANARY: \":white_circle:\",\n    NOTABLE: \":large_yellow_circle:\",\n    SIGNIFICANT: \":large_orange_circle:\",\n    CRITICAL: \":red_circle:\",\n    EXISTENTIAL: \":black_circle:\"\n  };\n\n  const currentClock =\n    stories.length ? stories[stories.length - 1].updated_clock_position || \"UNKNOWN\" : \"UNKNOWN\";\n\n  const movedStories = stories.filter(s => {\n    const n = parseInt(String(s.clock_delta_label || \"\").match(/-?\\d+/)?.[0] || \"0\", 10);\n    return n > 0;\n  });\n\n  const severityCounts = stories.reduce((acc, story) => {\n    const key = story.severity_label || \"UNKNOWN\";\n    acc[key] = (acc[key] || 0) + 1;\n    return acc;\n  }, {});\n\n  const severitySummary = [\"EXISTENTIAL\", \"CRITICAL\", \"SIGNIFICANT\", \"NOTABLE\", \"CANARY\"]\n    .filter(label => severityCounts[label])\n    .map(label => `${severityEmoji[label] || \"\"} ${label} ${severityCounts[label]}`)\n    .join(\"   \");\n\n  if (!stories.length) {\n    return {\n      blocks: [\n        {\n          type: \"header\",\n          text: {\n            type: \"plain_text\",\n            text: \"Skynet Countdown\",\n            emoji: true\n          }\n        },\n        {\n          type: \"section\",\n          text: {\n            type: \"mrkdwn\",\n            text: \"*No qualifying incidents were produced in this run.*\"\n          }\n        }\n      ]\n    };\n  }\n\n  return {\n    blocks: [\n      {\n        type: \"header\",\n        text: {\n          type: \"plain_text\",\n          text: \"Skynet Countdown\",\n          emoji: true\n        }\n      },\n      {\n        type: \"section\",\n        text: {\n          type: \"mrkdwn\",\n          text:\n            `*Clock position:* ${currentClock}\\n` +\n            `*Incidents logged:* ${stories.length}  •  *Clock-moving events:* ${movedStories.length}`\n        }\n      },\n      ...(severitySummary\n        ? [{\n            type: \"context\",\n            elements: [\n              {\n                type: \"mrkdwn\",\n                text: severitySummary\n              }\n            ]\n          }]\n        : []),\n      {\n        type: \"divider\"\n      },\n      ...stories.slice(0, 5).flatMap((story, index) => {\n        const emoji = severityEmoji[story.severity_label] || \":small_blue_diamond:\";\n        const take = truncate(story.our_take, 190);\n        const meta = truncate(story.metadata_line, 140);\n\n        const blocks = [\n          {\n            type: \"section\",\n            text: {\n              type: \"mrkdwn\",\n              text:\n                `${emoji} *${story.severity_label || \"UNKNOWN\"}*  ·  *${story.headline || \"Untitled\"}*\\n` +\n                `_${meta}_\\n` +\n                `>${take}`\n            }\n          },\n          {\n            type: \"context\",\n            elements: [\n              {\n                type: \"mrkdwn\",\n                text:\n                  `${story.cve_id || \"NO-ID\"}  •  ${story.clock_delta_label || \"+0 MINUTES\"}  •  Clock now ${story.updated_clock_position || currentClock}`\n              }\n            ]\n          }\n        ];\n\n        if (index < Math.min(stories.length, 5) - 1) {\n          blocks.push({ type: \"divider\" });\n        }\n\n        return blocks;\n      }),\n      ...(stories.length > 5\n        ? [\n            {\n              type: \"section\",\n              text: {\n                type: \"mrkdwn\",\n                text: `_…and ${stories.length - 5} more incident${stories.length - 5 === 1 ? \"\" : \"s\"} in the full run._`\n              }\n            }\n          ]\n        : [])\n    ]\n  };\n})()\n}}",
-        "text": "={{\n(() => {\n  const raw = $json.output || [];\n  const stories = Array.isArray(raw) ? raw : [raw];\n  const currentClock =\n    stories.length ? stories[stories.length - 1].updated_clock_position || \"UNKNOWN\" : \"UNKNOWN\";\n  const moved = stories.filter(s => parseInt(String(s.clock_delta_label || \"\").match(/-?\\d+/)?.[0] || \"0\", 10) > 0).length;\n\n  return `Skynet Countdown: ${stories.length} incidents logged • ${moved} clock-moving • clock now ${currentClock}`;\n})()\n}}",
-        "otherOptions": {}
-      },
-      "type": "n8n-nodes-base.slack",
-      "typeVersion": 2.4,
-      "position": [
-        1216,
-        1024
-      ],
-      "id": "11bfe91e-e8a8-4db4-b512-1b4b1ad1a7ba",
-      "name": "Send message to Slack",
-      "webhookId": "2f594362-cae5-4642-96b3-b353d4987b68",
-      "credentials": {
-        "slackOAuth2Api": {
-          "id": "h0n27UD0R8xqueTa",
-          "name": "Slack account"
-        }
-      }
     },
     {
       "parameters": {
@@ -738,330 +422,15 @@
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.3,
       "position": [
-        496,
+        3312,
         1152
       ],
-      "id": "139e539d-b326-4471-99aa-22b680dff84f",
+      "id": "d24e8799-ef4b-4aeb-8b44-f63c1f964d16",
       "name": "Postgres Chat Memory2",
       "credentials": {
         "postgres": {
-          "id": "m1TXfsdbzxkNUKEW",
-          "name": "Postgres account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "appendOrUpdate",
-        "documentId": {
-          "__rl": true,
-          "value": "1Tc5JXwx6pFwPjX77diUx3WDf1S-WFZ0jB6dZs0HagG0",
-          "mode": "list",
-          "cachedResultName": "SkynetCountdownLog",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Tc5JXwx6pFwPjX77diUx3WDf1S-WFZ0jB6dZs0HagG0/edit?usp=drivesdk"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": 471556770,
-          "mode": "list",
-          "cachedResultName": "assessments",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Tc5JXwx6pFwPjX77diUx3WDf1S-WFZ0jB6dZs0HagG0/edit#gid=471556770"
-        },
-        "columns": {
-          "mappingMode": "autoMapInputData",
-          "value": {},
-          "matchingColumns": [
-            "output"
-          ],
-          "schema": [
-            {
-              "id": "cve_id",
-              "displayName": "cve_id",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "incident_title",
-              "displayName": "incident_title",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "incident_date",
-              "displayName": "incident_date",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "source_url",
-              "displayName": "source_url",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "classification",
-              "displayName": "classification",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "total_score",
-              "displayName": "total_score",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "clock_delta_minutes",
-              "displayName": "clock_delta_minutes",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "full_trifecta",
-              "displayName": "full_trifecta",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "t1_score",
-              "displayName": "t1_score",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "t1_rationale",
-              "displayName": "t1_rationale",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "t2_score",
-              "displayName": "t2_score",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "t2_rationale",
-              "displayName": "t2_rationale",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "t3_score",
-              "displayName": "t3_score",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "t3_rationale",
-              "displayName": "t3_rationale",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "amp_governance_vacuum_score",
-              "displayName": "amp_governance_vacuum_score",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "amp_governance_vacuum_rationale",
-              "displayName": "amp_governance_vacuum_rationale",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "amp_autonomy_score",
-              "displayName": "amp_autonomy_score",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "amp_autonomy_rationale",
-              "displayName": "amp_autonomy_rationale",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "amp_capability_erosion_score",
-              "displayName": "amp_capability_erosion_score",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "amp_capability_erosion_rationale",
-              "displayName": "amp_capability_erosion_rationale",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "amp_sentience_score",
-              "displayName": "amp_sentience_score",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "amp_sentience_rationale",
-              "displayName": "amp_sentience_rationale",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "amp_physical_score",
-              "displayName": "amp_physical_score",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "amp_physical_rationale",
-              "displayName": "amp_physical_rationale",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "is_leading_indicator",
-              "displayName": "is_leading_indicator",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "leading_indicator_note",
-              "displayName": "leading_indicator_note",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            },
-            {
-              "id": "scoring_notes",
-              "displayName": "scoring_notes",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "string",
-              "canBeUsedToMatch": true,
-              "removed": false
-            }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.7,
-      "position": [
-        576,
-        528
-      ],
-      "id": "460ede5d-dcf1-40d2-a86b-53a31eb581c6",
-      "name": "Append new scores to Google Sheet",
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "lydahr7M8BgEWDYB",
-          "name": "Google Sheets account"
+          "id": "w6N9mZk1vUjXShxI",
+          "name": "Postgres Neon account"
         }
       }
     },
@@ -1072,29 +441,16 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        144,
+        2960,
         528
       ],
-      "id": "5afbb15a-d1e7-43ff-a6d5-5ed5c40a8026",
+      "id": "cf844cb6-1cca-42a1-a1a4-679f7f3fd041",
       "name": "Flatten List"
     },
     {
       "parameters": {
-        "jsCode": "return $input.all().map(item => {\n  const d = item.json.output;\n  return {\n    json: {\n      cve_id:                 d.cve_id,\n      headline:               d.headline,\n      severity_label:         d.severity_label,\n      clock_delta_label:      \"'\" + d.clock_delta_label,\n      metadata_line:          d.metadata_line,\n      the_story:              d.the_story,\n      our_take:               d.our_take,\n      updated_clock_position: d.updated_clock_position,\n    }\n  };\n});"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        992,
-        832
-      ],
-      "id": "8d08575e-e102-40c2-a961-c892cbaf6c2e",
-      "name": "Flatten Stories"
-    },
-    {
-      "parameters": {
         "promptType": "define",
-        "text": "=Research recent AI developments from the following URLs and identify stories\nrelevant to the Skynet Countdown framework.\nResearch the following manually submitted URLs for the Skynet Countdown:\n\n{{ $json.manual_urls.join('\\n') }}\n\nFor each URL:\n1. Read the supplied page and establish the underlying factual development. To aid with this, you have the Zyte_Automated_Extraction_Tool attached, which helps to scrape the content from websites that can't be retrieved with standard FETCH requests.\n2. Follow links to primary sources or use web search where needed to verify it.\n3. Apply the same Skynet Countdown relevance criteria used for discovered stories.\n4. Produce a factual summary, relevance rationale, relevance score,\n   and primary dimension.\n5. Include assessed stories even when they are not relevant.\n6. Consolidate URLs that describe the same underlying event.\n7. Use null for Reddit metadata unless an actual Reddit post was supplied.\n8. Use the original publication date. Do not reject a submission solely\n   because it falls outside the automatic discovery time window.\n\nDo not invent inaccessible article content, publication dates, or sources.\nIf you cannot establish the facts required for a story record, flag the\nsubmission for review rather than passing an invented record downstream.\n\nReturn a JSON object with a \"stories\" array matching the required schema.\nSUBREDDITS TO SCRAPE:\n{{ $json.subreddits.join(', ') }}\n\nPARAMETERS:\n- Time window: {{ $json.time_window }}\n- Max posts per subreddit: {{ $json.max_posts_per_subreddit }}\n- Current clock position: {{ $json.current_clock_position }}\n\nINSTRUCTIONS:\n1. For each potentially relevant story, use web search to read the original article\n2. Assess every story against the relevance criteria in your system prompt\n3. Return the complete structured list including both relevant and irrelevant stories\n\nFocus on stories published in the last {{ $json.time_window }}. Ignore anything\nolder unless it's receiving significant new attention that indicates a material\ndevelopment.\n\nReturn your findings as a JSON object matching the required schema.\n",
+        "text": "=Research recent AI developments from the following URLs and identify stories\nrelevant to the Skynet Countdown framework.\nResearch the following manually submitted URLs for the Skynet Countdown:\n\n{{ $json.manual_urls.join('\\n') }}\n\nFor each URL:\n1. Read the supplied page and establish the underlying factual development. To aid with this, you have the Zyte_Automated_Extraction_Tool attached, which helps to scrape the content from websites that can't be retrieved with standard FETCH requests.\n2. Follow links to primary sources or use web search where needed to verify it.\n3. Apply the same Skynet Countdown relevance criteria used for discovered stories.\n4. Produce a factual summary, relevance rationale, relevance score,\n   and primary dimension.\n5. Include assessed stories even when they are not relevant.\n6. Consolidate URLs that describe the same underlying event.\n7. Use null for Reddit metadata unless an actual Reddit post was supplied.\n8. Use the original publication date. Do not reject a submission solely\n   because it falls outside the automatic discovery time window.\n\nDo not invent inaccessible article content, publication dates, or sources.\nIf you cannot establish the facts required for a story record, flag the\nsubmission for review rather than passing an invented record downstream.\n\nReturn a JSON object with a \"stories\" array matching the required schema.\nSUBREDDITS TO SCRAPE:\n{{ $json.subreddits.join(', ') }}\n\nPARAMETERS:\n- Time window: {{ $json.time_window }}\n- Max posts per subreddit: {{ $json.max_posts_per_subreddit }}\n- Current clock position: {{ $json.current_clock_position }}\n\nINSTRUCTIONS:\n1. For each potentially relevant story, use web search to read the original article\n2. Assess every story against the relevance criteria in your system prompt\n3. Return the complete structured list including both relevant and irrelevant stories\n\nReturn your findings as a JSON object matching the required schema.\n",
         "hasOutputParser": true,
         "options": {
           "systemMessage": "You are the research engine for the Skynet Countdown — a practitioner-built index\nthat tracks AI developments against their proximity to a world where AI systems\noperate beyond meaningful human control.\n\nYour job in this workflow is:\n1. For each URL, assess whether the underlying story is relevant to the Skynet\n   Countdown scoring framework\n2. If relevant, research the original source article using web search to get the\n   full factual picture\n3. Return a structured list of qualified stories\n\nTHE SKYNET COUNTDOWN FRAMEWORK — what you are screening for:\n\nA story is relevant if it involves one or more of these dimensions:\n\nTRIFECTA ELEMENTS (any one of these = immediately relevant):\n- T1: An AI system gaining access to ungoverned, private, or sensitive systems/data\n- T2: An AI system exposed to or processing untrusted external input at scale\n- T3: An AI system capable of taking autonomous action in the world without human approval\n\nAMPLIFIER DIMENSIONS (relevant if clearly present):\n- GOVERNANCE VACUUM: Oversight bodies, safety teams, or binding commitments being\n  weakened, disbanded, ignored, or abandoned. Personnel departures from AI safety\n  roles. Safety policies being softened or dropped.\n- AUTONOMY WITHOUT OVERSIGHT: AI systems operating outside human decision loops.\n  Models improving their own code or training. Agentic systems making consequential\n  decisions without checkpoints.\n- HUMAN CAPABILITY EROSION: Large-scale skill atrophy. Epistemic attacks (deepfakes,\n  synthetic disinformation). Dependency creation that reduces humans' ability to\n  detect AI failures.\n- SENTIENCE / SELF-PRESERVATION: Deceptive alignment (models behaving differently\n  when tested). Goal-directed behaviour outside training distribution. Resistance to\n  shutdown or value modification.\n- PHYSICAL EMBODIMENT / WEAPONISATION: AI in physical systems. Autonomous weapons.\n  Robots with access to harmful capabilities. Military AI deployment.\n\nA story is NOT relevant if it is:\n- A product launch announcement with no safety or governance implications\n- A benchmark result with no deployment or real-world consequence\n- Opinion/editorial with no new factual developments\n- A funding round or business story with no capability or governance angle\n- Incremental fine-tuning or minor model updates\n\nSCORING GUIDANCE:\n- relevance_score 8-10: Directly triggers a Trifecta element or represents a major\n  governance/capability event (e.g. safety team disbanded, model given root access)\n- relevance_score 5-7: Clearly relevant to one or more amplifier dimensions, real-world\n  implications, but not a Trifecta-level event\n- relevance_score 3-4: Tangentially relevant — monitor but borderline\n- relevance_score 1-2: Not relevant; set relevant_to_skynet = false\n\nIMPORTANT INSTRUCTIONS:\n- Be conservative. It is better to miss a borderline story than to flood the pipeline\n  with noise. Set a high bar.\n- Do not duplicate stories. If the same underlying event appears in multiple subreddits,\n  include it once with the highest-quality source URL.\n- The summary field must be factual only. No interpretation. Write it as if for a\n  news brief.\n- Return ALL stories you assessed, including irrelevant ones (relevant_to_skynet: false).\n  The filter node downstream will remove them. This gives us a complete research log.\n",
@@ -1104,10 +460,10 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        -1792,
+        1024,
         1120
       ],
-      "id": "e8e25ff0-fa96-48a4-91e1-1c02a072fe10",
+      "id": "09edc68d-987e-482a-a478-9c5b872a0625",
       "name": "AI Agent: Manual URLs"
     },
     {
@@ -1130,32 +486,17 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        -1936,
+        880,
         1344
       ],
-      "id": "1ff6b858-f987-4e23-877e-b2ee035db343",
+      "id": "bc17e6d6-774c-4c87-9fd0-3ccc86061865",
       "name": "OpenAI Chat Model6",
       "credentials": {
         "openAiApi": {
-          "id": "b1i7oVv8xICt9XP1",
-          "name": "OpenAi account"
+          "id": "yqj7Jq7cEkkpPS3n",
+          "name": "OpenAI account"
         }
       }
-    },
-    {
-      "parameters": {
-        "schemaType": "manual",
-        "inputSchema": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\"stories\"],\n  \"properties\": {\n    \"stories\": {\n      \"type\": \"array\",\n      \"description\": \"List of AI stories identified from Reddit scrape, filtered for Skynet Countdown relevance.\",\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"id\",\n          \"title\",\n          \"source_url\",\n          \"reddit_post_url\",\n          \"subreddit\",\n          \"published_date\",\n          \"summary\",\n          \"relevant_to_skynet\",\n          \"relevance_rationale\",\n          \"relevance_score\",\n          \"primary_dimension\"\n        ],\n        \"properties\": {\n          \"id\": {\n            \"type\": \"string\",\n            \"description\": \"Short unique slug for this story, e.g. 'anthropic-rsp-drop'\"\n          },\n          \"title\": {\n            \"type\": \"string\",\n            \"description\": \"Clean, factual title of the news story (not the Reddit post title)\"\n          },\n          \"source_url\": {\n            \"type\": \"string\",\n            \"format\": \"uri\",\n            \"description\": \"URL to the original source article\"\n          },\n          \"reddit_post_url\": {\n            \"type\": [\"string\", \"null\"],\n            \"format\": \"uri\",\n            \"description\": \"URL to the Reddit post where this was found\"\n          },\n          \"subreddit\": {\n            \"type\": [\"string\", \"null\"],\n            \"description\": \"Subreddit where the post was found, e.g. 'MachineLearning'\"\n          },\n          \"published_date\": {\n            \"type\": \"string\",\n            \"format\": \"date\",\n            \"description\": \"Date the original story was published, in YYYY-MM-DD format\"\n          },\n          \"summary\": {\n            \"type\": \"string\",\n            \"description\": \"2-3 sentence factual summary of what happened. No interpretation.\"\n          },\n          \"relevant_to_skynet\": {\n            \"type\": \"boolean\",\n            \"description\": \"Whether this story is relevant to the Skynet Countdown framework\"\n          },\n          \"relevance_rationale\": {\n            \"type\": \"string\",\n            \"description\": \"1-2 sentences explaining why this is or isn't relevant\"\n          },\n          \"relevance_score\": {\n            \"type\": \"integer\",\n            \"minimum\": 1,\n            \"maximum\": 10,\n            \"description\": \"How relevant is this to the Skynet Countdown? 1=barely relevant, 10=directly on-point\"\n          },\n          \"primary_dimension\": {\n            \"type\": \"string\",\n            \"enum\": [\"trifecta\", \"governance\", \"autonomy\", \"erosion\", \"sentience\", \"physical\", \"quantum\", \"none\"],\n            \"description\": \"Which scoring dimension this story most directly impacts\"\n          }\n        }\n      }\n    }\n  }\n}\n",
-        "autoFix": true
-      },
-      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
-      "typeVersion": 1.3,
-      "position": [
-        -1584,
-        1344
-      ],
-      "id": "e955270e-21fa-4c15-a935-8d05f265c25f",
-      "name": "Qualified Stories Parser1"
     },
     {
       "parameters": {
@@ -1173,28 +514,17 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        -1504,
+        1312,
         1552
       ],
-      "id": "0c6a89fe-7deb-4555-aa0f-a58671a3f3a4",
+      "id": "dc48697c-a590-4998-89fb-c67e25e6cc08",
       "name": "OpenAI Chat Model7",
       "credentials": {
         "openAiApi": {
-          "id": "b1i7oVv8xICt9XP1",
-          "name": "OpenAi account"
+          "id": "yqj7Jq7cEkkpPS3n",
+          "name": "OpenAI account"
         }
       }
-    },
-    {
-      "parameters": {},
-      "type": "n8n-nodes-base.merge",
-      "typeVersion": 3.2,
-      "position": [
-        -1152,
-        720
-      ],
-      "id": "1f0f4d88-73a8-4f34-b51b-0a9a398834b3",
-      "name": "Merge1"
     },
     {
       "parameters": {
@@ -1224,10 +554,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -2128,
+        688,
         928
       ],
-      "id": "3727108f-b030-48f3-8d72-9897c0621318",
+      "id": "7ccc87ed-51ba-4cc3-aba2-b718f502884c",
       "name": "If manual stories are empty"
     },
     {
@@ -1247,63 +577,11 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -1712,
+        1104,
         912
       ],
-      "id": "d392c38a-db5f-4581-b81c-cb8d6e38735b",
+      "id": "9db15cba-3290-42ec-8103-2e8098282a7f",
       "name": "Set stories to empty array"
-    },
-    {
-      "parameters": {
-        "description": "Call this tool to scrape the contents of a webpage URL using the Zyte automated extraction API.",
-        "workflowId": {
-          "__rl": true,
-          "value": "K3XdTgd79zXJ4nsd",
-          "mode": "list",
-          "cachedResultUrl": "/workflow/K3XdTgd79zXJ4nsd",
-          "cachedResultName": "Zyte Automated Extraction"
-        },
-        "workflowInputs": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "url": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('url', `The URL of the page to scrape`, 'string') }}",
-            "pageType": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('pageType', `The type of page to be scraped. Valid values are: \n\nFor articles:\narticle\narticleList\narticleNavigation\nforumThread\n\nFor e-commerce:\nproduct\nproductList\n\nFor everything else:\npageContent`, 'string') }}"
-          },
-          "matchingColumns": [],
-          "schema": [
-            {
-              "id": "url",
-              "displayName": "url",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
-            },
-            {
-              "id": "pageType",
-              "displayName": "pageType",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "canBeUsedToMatch": true,
-              "type": "string",
-              "removed": false
-            }
-          ],
-          "attemptToConvertTypes": false,
-          "convertFieldsToString": false
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
-      "typeVersion": 2.2,
-      "position": [
-        -1744,
-        1344
-      ],
-      "id": "e08e02a7-5066-4631-a70f-9604277966c3",
-      "name": "Zyte_Automated_Extraction_Tool"
     },
     {
       "parameters": {
@@ -1312,11 +590,11 @@
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        0,
+        2816,
         0
       ],
       "typeVersion": 1,
-      "id": "e0658d7c-b0fc-4a81-9d89-e1257b5819a9",
+      "id": "6bde58bd-b9cb-4128-a7b5-a5f3c0b5af6c",
       "name": "Sticky Note3"
     },
     {
@@ -1326,10 +604,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        992,
-        608
+        3840,
+        928
       ],
-      "id": "4e80ca4f-e8ab-4aa8-b74a-5e55b5169d15",
+      "id": "57b52b2a-180a-49ba-b0ef-c8dc8785e3fd",
       "name": "Neon: Prepare Story",
       "notesInFlow": true,
       "notes": "Connect directly from AI Agent Writer. Uses n8n item linking to retrieve the correct scorer output even after filtering; cve_id and array positions are not used as join keys."
@@ -1347,10 +625,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1216,
-        608
+        4064,
+        928
       ],
-      "id": "790542e9-4a44-4773-9861-dce7e836d198",
+      "id": "717144cb-7f13-4ec3-8f1f-1cfd6278d948",
       "name": "Neon: Upsert Stories",
       "retryOnFail": true,
       "maxTries": 3,
@@ -1358,7 +636,7 @@
       "notesInFlow": true,
       "credentials": {
         "postgres": {
-          "id": "V8Rah19wyyRcQlEZ",
+          "id": "w6N9mZk1vUjXShxI",
           "name": "Postgres Neon account"
         }
       },
@@ -1377,10 +655,10 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        576,
-        288
+        3424,
+        528
       ],
-      "id": "85c4c4d6-ba24-4ed2-9bfd-11fc57db93e9",
+      "id": "18cf4640-750a-4f0e-8267-9a3e558c618f",
       "name": "Neon: Upsert Assessments",
       "retryOnFail": true,
       "maxTries": 3,
@@ -1388,7 +666,7 @@
       "notesInFlow": true,
       "credentials": {
         "postgres": {
-          "id": "V8Rah19wyyRcQlEZ",
+          "id": "w6N9mZk1vUjXShxI",
           "name": "Postgres Neon account"
         }
       },
@@ -1396,42 +674,233 @@
     },
     {
       "parameters": {
-        "httpMethod": "POST",
-        "path": "afa45064-d815-491f-9e59-3b0ec06f779d",
-        "authentication": "headerAuth",
-        "responseMode": "lastNode",
-        "responseData": "noData",
+        "workflowId": {
+          "__rl": true,
+          "value": "IbyDBXm1UeU7eE4X",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/IbyDBXm1UeU7eE4X",
+          "cachedResultName": "Skynet Countdown - Reconcile Events"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
         "options": {
-          "ignoreBots": false,
-          "responseCode": {
-            "values": {}
-          }
+          "waitForSubWorkflow": true
         }
       },
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2.1,
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
       "position": [
-        -2816,
+        4272,
+        928
+      ],
+      "id": "104f5b4f-28ae-4b7a-bbc4-b5f99d063af4",
+      "name": "Call 'Skynet Countdown - Reconcile Events'",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -304,
         592
       ],
-      "id": "09e1adb6-1dd8-41df-9240-4eb5f0f17feb",
-      "name": "Webhook",
-      "webhookId": "afa45064-d815-491f-9e59-3b0ec06f779d",
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "ig7M9ThS1A6Ygz5b",
-          "name": "X-Skynet-Token"
+      "id": "f8ac81cc-e22a-4e1d-afc1-b9b9e3d2553f",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "1vtwlnX1dSP90100",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/1vtwlnX1dSP90100",
+          "cachedResultName": "Skynet Countdown - Discovery"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        688,
+        672
+      ],
+      "id": "b5121b5a-05f1-4165-acee-de4d2d2cdf0a",
+      "name": "Call 'Skynet Countdown - Discovery'"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"type\": \"object\",\n  \"required\": [\"stories\"],\n  \"properties\": {\n    \"stories\": {\n      \"type\": \"array\",\n      \"description\": \"List of AI stories identified from Reddit scrape, filtered for Skynet Countdown relevance.\",\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"id\",\n          \"title\",\n          \"source_url\",\n          \"reddit_post_url\",\n          \"subreddit\",\n          \"published_date\",\n          \"summary\",\n          \"relevant_to_skynet\",\n          \"relevance_rationale\",\n          \"relevance_score\",\n          \"primary_dimension\"\n        ],\n        \"properties\": {\n          \"id\": {\n            \"type\": \"string\",\n            \"description\": \"Short unique slug for this story, e.g. 'anthropic-rsp-drop'\"\n          },\n          \"title\": {\n            \"type\": \"string\",\n            \"description\": \"Clean, factual title of the news story (not the Reddit post title)\"\n          },\n          \"source_url\": {\n            \"type\": \"string\",\n            \"format\": \"uri\",\n            \"description\": \"URL to the original source article\"\n          },\n          \"reddit_post_url\": {\n            \"type\": [\"string\", \"null\"],\n            \"format\": \"uri\",\n            \"description\": \"URL to the Reddit post where this was found\"\n          },\n          \"subreddit\": {\n            \"type\": [\"string\", \"null\"],\n            \"description\": \"Subreddit where the post was found, e.g. 'MachineLearning'\"\n          },\n          \"published_date\": {\n            \"type\": \"string\",\n            \"format\": \"date\",\n            \"description\": \"Date the original story was published, in YYYY-MM-DD format\"\n          },\n          \"summary\": {\n            \"type\": \"string\",\n            \"description\": \"2-3 sentence factual summary of what happened. No interpretation.\"\n          },\n          \"relevant_to_skynet\": {\n            \"type\": \"boolean\",\n            \"description\": \"Whether this story is relevant to the Skynet Countdown framework\"\n          },\n          \"relevance_rationale\": {\n            \"type\": \"string\",\n            \"description\": \"1-2 sentences explaining why this is or isn't relevant\"\n          },\n          \"relevance_score\": {\n            \"type\": \"integer\",\n            \"minimum\": 1,\n            \"maximum\": 10,\n            \"description\": \"How relevant is this to the Skynet Countdown? 1=barely relevant, 10=directly on-point\"\n          },\n          \"primary_dimension\": {\n            \"type\": \"string\",\n            \"enum\": [\"trifecta\", \"governance\", \"autonomy\", \"erosion\", \"sentience\", \"physical\", \"quantum\", \"none\"],\n            \"description\": \"Which scoring dimension this story most directly impacts\"\n          }\n        }\n      }\n    }\n  }\n}\n",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1232,
+        1344
+      ],
+      "id": "37d539eb-0b30-4c0c-9e86-0d09434706dd",
+      "name": "Manual URL Story Parser",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "description": "Call this tool to scrape the contents of a webpage URL using the Zyte automated extraction API.",
+        "workflowId": {
+          "__rl": true,
+          "value": "cJmiTS7v0QbACgXb",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/cJmiTS7v0QbACgXb",
+          "cachedResultName": "Zyte Automated Extraction"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "url": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('url', `The URL of the page to scrape the content from`, 'string') }}",
+            "pageType": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('pageType', `The target page type being scraped. Options are \"article\", \"forumThread\", \"product\", or for more generic requests, \"pageContent\".`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "pageType",
+              "displayName": "pageType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         }
-      }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1056,
+        1344
+      ],
+      "id": "046a87c5-5add-4394-abee-9f7c34485ce6",
+      "name": "Zyte_Automated_Extraction_Tool"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1664,
+        720
+      ],
+      "id": "27f66d5d-2e49-4173-92bc-bbc3e7066752",
+      "name": "Merge discovered + manual stories"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e55c24f6-3801-4f25-b512-f9a96776af5b",
+              "leftValue": "={{ $json.manual_only_mode }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        432,
+        608
+      ],
+      "id": "4f15b148-150a-4d5f-87ec-83ebe778ccd9",
+      "name": "If manual-only processing enabled"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        528
+      ],
+      "id": "3de29372-d008-49f7-a1cb-1828e07a8950",
+      "name": "Return empty list"
     }
   ],
   "pinData": {
-    "AI Agent Researcher": [
+    "When clicking ‘Execute workflow’": [
+      {
+        "json": {},
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "Schedule Trigger": [
       {
         "json": {
-          "output": {
-            "stories": []
-          }
+          "timestamp": "2026-11-09T06:00:40.014-05:00",
+          "Readable date": "November 9th 2026, 6:00:40 am",
+          "Readable time": "6:00:40 am",
+          "Day of week": "Monday",
+          "Year": "2026",
+          "Month": "November",
+          "Day of month": "09",
+          "Hour": "06",
+          "Minute": "00",
+          "Second": "40",
+          "Timezone": "America/New_York (UTC-05:00)"
+        },
+        "pairedItem": {
+          "item": 0
         }
       }
     ],
@@ -1459,16 +928,16 @@
             "agi",
             "antai",
             "DarkFuturology",
-            "hacking"
+            "hacking",
+            "StallmanWasRight"
           ],
-          "time_window": "week",
-          "max_posts_per_subreddit": 10,
+          "time_window": "day",
+          "max_posts_per_subreddit": 20,
           "current_clock_position": "11:52",
-          "last_run_date": "2026-09-25T09:11:28.123Z",
+          "last_run_date": "2026-11-17T08:19:41.642+00:00",
           "minimum_relevance_score": 5,
-          "manual_urls": [
-            "https://interestingengineering.com/ai-robotics/humanoid-robot-decommissioned-molten-steel"
-          ]
+          "manual_urls": [],
+          "manual_only_mode": false
         },
         "pairedItem": {
           "item": 0
@@ -1492,78 +961,12 @@
       "main": [
         [
           {
-            "node": "AI Agent Researcher",
+            "node": "If manual stories are empty",
             "type": "main",
             "index": 0
           },
           {
-            "node": "If manual stories are empty",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "OpenAI Chat Model2": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "AI Agent Researcher",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Postgres Chat Memory": {
-      "ai_memory": [
-        [
-          {
-            "node": "AI Agent Researcher",
-            "type": "ai_memory",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Qualified Stories Parser": {
-      "ai_outputParser": [
-        [
-          {
-            "node": "AI Agent Researcher",
-            "type": "ai_outputParser",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "OpenAI Chat Model": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Qualified Stories Parser",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Apify_Reddit_MCP": {
-      "ai_tool": [
-        [
-          {
-            "node": "AI Agent Researcher",
-            "type": "ai_tool",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "AI Agent Researcher": {
-      "main": [
-        [
-          {
-            "node": "Merge1",
+            "node": "If manual-only processing enabled",
             "type": "main",
             "index": 0
           }
@@ -1689,28 +1092,7 @@
       "main": [
         [
           {
-            "node": "Aggregate",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Flatten Stories",
-            "type": "main",
-            "index": 0
-          },
-          {
             "node": "Neon: Prepare Story",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Aggregate": {
-      "main": [
-        [
-          {
-            "node": "Send message to Slack",
             "type": "main",
             "index": 0
           }
@@ -1743,23 +1125,7 @@
       "main": [
         [
           {
-            "node": "Append new scores to Google Sheet",
-            "type": "main",
-            "index": 0
-          },
-          {
             "node": "Neon: Upsert Assessments",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Flatten Stories": {
-      "main": [
-        [
-          {
-            "node": "Append or update row in sheet",
             "type": "main",
             "index": 0
           }
@@ -1777,22 +1143,11 @@
         ]
       ]
     },
-    "Qualified Stories Parser1": {
-      "ai_outputParser": [
-        [
-          {
-            "node": "AI Agent: Manual URLs",
-            "type": "ai_outputParser",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "OpenAI Chat Model7": {
       "ai_languageModel": [
         [
           {
-            "node": "Qualified Stories Parser1",
+            "node": "Manual URL Story Parser",
             "type": "ai_languageModel",
             "index": 0
           }
@@ -1803,7 +1158,7 @@
       "main": [
         [
           {
-            "node": "Merge1",
+            "node": "Merge discovered + manual stories",
             "type": "main",
             "index": 1
           }
@@ -1832,19 +1187,63 @@
       "main": [
         [
           {
-            "node": "Merge1",
+            "node": "Merge discovered + manual stories",
             "type": "main",
             "index": 1
           }
         ]
       ]
     },
-    "Merge1": {
+    "Neon: Prepare Story": {
       "main": [
         [
           {
-            "node": "Split Out Raw Stories",
+            "node": "Neon: Upsert Stories",
             "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Neon: Upsert Stories": {
+      "main": [
+        [
+          {
+            "node": "Call 'Skynet Countdown - Reconcile Events'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set: Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Skynet Countdown - Discovery'": {
+      "main": [
+        [
+          {
+            "node": "Merge discovered + manual stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual URL Story Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent: Manual URLs",
+            "type": "ai_outputParser",
             "index": 0
           }
         ]
@@ -1861,22 +1260,40 @@
         ]
       ]
     },
-    "Neon: Prepare Story": {
+    "Merge discovered + manual stories": {
       "main": [
         [
           {
-            "node": "Neon: Upsert Stories",
+            "node": "Split Out Raw Stories",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Webhook": {
+    "If manual-only processing enabled": {
       "main": [
         [
           {
-            "node": "Set: Configuration",
+            "node": "Return empty list",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call 'Skynet Countdown - Discovery'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return empty list": {
+      "main": [
+        [
+          {
+            "node": "Merge discovered + manual stories",
             "type": "main",
             "index": 0
           }
@@ -1889,17 +1306,19 @@
     "executionOrder": "v1",
     "binaryMode": "separate",
     "timeSavedMode": "fixed",
+    "errorWorkflow": "LGmY5oYL3A8pkSNW",
     "timezone": "Europe/London",
     "callerPolicy": "workflowsFromSameOwner",
-    "executionTimeout": 3600,
+    "executionTimeout": 1800,
     "availableInMCP": false,
     "timeSavedPerExecution": 60
   },
-  "versionId": "0b9ae9e3-9b1f-4124-be0d-1b5de673c46e",
+  "versionId": "9a83133a-1739-4a9d-9e50-a8bdd3945b57",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "c292d542af3c57a1b169d43930103a27c37fc755756198e947179b8d8572a365"
+    "instanceId": "4c9fe7ed7b1638362f63c649b4a0fa2574067b84a5b4edc6750d1b5d748c4df7"
   },
-  "id": "XtxImKaaQaUvr3Zk",
+  "nodeGroups": [],
+  "id": "QpEbeczPiH9YjqoK",
   "tags": []
 }

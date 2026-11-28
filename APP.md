@@ -118,7 +118,7 @@ The frontend loads GoatCounter's official `https://gc.zgo.at/count.js` script an
 
 [src/analytics.ts](src/analytics.ts) enables tracking only in production builds served at `skynetcountdown.org` or `www.skynetcountdown.org`. Local development, local previews and other hostnames do not load the script. Do Not Track also prevents loading; the native client's `skipgc` opt-out remains supported. Script failures or blockers leave the site usable.
 
-Pageviews use the site's actual hash routes: `/`, `/#/incidents`, `/#/methodology` and `/#/incidents/<canonical-event-id>`. The Event Horizon section belongs to the methodology page. Automatic GoatCounter pageviews are disabled so they cannot duplicate the app's counts. Data refreshes and alias redirects do not add pageviews; returning to a page through navigation does. Page titles are captured after the route resolves, and a short bounded queue handles a slow-loading analytics script.
+Pageviews follow the site's hash routes for the clock, archive, individual reports, methodology, manifesto and About. The Event Horizon section belongs to the methodology page. Automatic GoatCounter pageviews are disabled so they cannot duplicate the app's counts. Data refreshes and alias redirects do not add pageviews; returning to a page through navigation does. Page titles are captured after the route resolves, and a short bounded queue handles a slow-loading analytics script.
 
 | Event path | Interaction |
 | --- | --- |

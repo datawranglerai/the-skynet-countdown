@@ -83,14 +83,17 @@ test('queues the original titles and referrers when the script loads after sever
   await expect(page.locator('.method-page')).toBeVisible();
   await page.getByRole('link', { name: 'Manifesto', exact: true }).click();
   await expect(page.getByRole('article', { name: 'The future is not set.' })).toBeVisible();
+  await page.getByRole('link', { name: 'By datawranglerai', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Why I built the Skynet Countdown.' })).toBeVisible();
   expect(await hits(page)).toEqual([]);
   release();
-  await expect.poll(() => pageviews(page)).toHaveLength(4);
+  await expect.poll(() => pageviews(page)).toHaveLength(5);
   expect((await pageviews(page)).map(({ path, title, referrer }) => ({ path, title, referrer }))).toEqual([
     { path: '/', title: 'The future is not set. | The Skynet Countdown', referrer: '' },
     { path: '/#/incidents', title: 'The Incident Archive | The Skynet Countdown', referrer: `${SITE}/` },
     { path: '/#/methodology', title: 'The Methodology | The Skynet Countdown', referrer: `${SITE}/#/incidents` },
     { path: '/#/manifesto', title: 'The Manifesto | The Skynet Countdown', referrer: `${SITE}/#/methodology` },
+    { path: '/#/about', title: 'About | The Skynet Countdown', referrer: `${SITE}/#/manifesto` },
   ]);
 });
 

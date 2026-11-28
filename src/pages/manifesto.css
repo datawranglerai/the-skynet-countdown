@@ -21,7 +21,7 @@
 
 
 .manifesto-hero h1 {
-  margin-block: 40px;
+  margin-block: 40px 4px;
   font-size: clamp(64px, 9vw, 128px);
   line-height: 1.04;
   letter-spacing: -.045em;
@@ -30,6 +30,13 @@
 
 .manifesto-hero h1 > span { display: block; }
 .manifesto-hero h1 .manifesto-accent { color: var(--accent); }
+.manifesto-byline {
+  color: var(--ink-soft);
+  font: 13px/1.6 var(--mono);
+  text-decoration: underline;
+  text-underline-offset: .25em;
+  text-shadow: 0 1px 8px var(--bg);
+}
 
 .manifesto-hero-visual {
   grid-column: 7 / -1;
