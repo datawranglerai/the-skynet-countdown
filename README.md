@@ -8,7 +8,7 @@ The framing is tongue-in-cheek. The analysis isn't.
 
 ## Run the web app
 
-The app uses Vite, React and TypeScript, with a Railway API reading live PostgreSQL data from Neon. The CSV files in `data/` are retained as migration evidence and test fixtures. See [METHODOLOGY.md](METHODOLOGY.md) for the complete current scoring and calibration method, and [APP.md](APP.md) for development, migration and deployment instructions.
+The app uses Vite, React and TypeScript, with a Railway API reading live PostgreSQL data. The CSV files in `data/` are retained as migration evidence and test fixtures. See [METHODOLOGY.md](METHODOLOGY.md) for the complete current scoring and calibration method, and [APP.md](APP.md) for development, migration and deployment instructions.
 
 ```sh
 npm install

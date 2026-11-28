@@ -8,6 +8,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY server ./server
 COPY src/lib ./src/lib
+COPY scripts/check-postgres.ts ./scripts/check-postgres.ts
 
 USER node
 EXPOSE 3000

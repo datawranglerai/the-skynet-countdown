@@ -11,21 +11,74 @@ import type {
 } from './storage-types.ts';
 
 const SNAPSHOT_TIMEOUT_MS = 8_000;
+const PRIVATE_DATABASE_HOST = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+railway\.internal$/;
+const CONNECTION_SECURITY_PARAMETERS = [
+  'ssl', 'sslmode', 'sslcert', 'sslkey', 'sslrootcert', 'sslnegotiation', 'uselibpqcompat',
+  'channel_binding', 'options',
+] as const;
 pgTypes.setTypeParser(1082, (value) => value);
 
-export function createPostgresPool(connectionString: string, overrides: Partial<PoolConfig> = {}): Pool {
+export interface DatabaseConnectionSecurity {
+  caCert?: string;
+  privateHost?: string;
+}
+
+function databaseConnectionSecurityFromEnvironment(): DatabaseConnectionSecurity {
+  return {
+    caCert: process.env.DATABASE_CA_CERT,
+    privateHost: process.env.DATABASE_PRIVATE_HOST,
+  };
+}
+
+function validatePrivateDatabaseConnection(
+  url: URL,
+  privateHost: string,
+  overrides: Partial<PoolConfig>,
+): void {
+  if (!PRIVATE_DATABASE_HOST.test(privateHost)) {
+    throw new Error('DATABASE_PRIVATE_HOST must be a Railway private DNS hostname');
+  }
+  if (url.hostname.toLowerCase() !== privateHost) {
+    throw new Error('DATABASE_URL host must match DATABASE_PRIVATE_HOST');
+  }
+  for (const key of ['host', 'hostaddr', 'port', 'ssl', 'sslcert', 'sslkey', 'sslrootcert', 'sslnegotiation', 'uselibpqcompat', 'options']) {
+    if (url.searchParams.has(key)) {
+      throw new Error('DATABASE_URL must not override private host, port, or TLS settings');
+    }
+  }
+  if (url.searchParams.getAll('sslmode').some((value) => !['require', 'verify-full'].includes(value))) {
+    throw new Error('DATABASE_URL must not weaken private TLS settings');
+  }
+  if (url.searchParams.getAll('channel_binding').some((value) => value !== 'require')) {
+    throw new Error('DATABASE_URL must not weaken private TLS settings');
+  }
+  for (const key of ['connectionString', 'host', 'port', 'ssl', 'enableChannelBinding'] as const) {
+    if (overrides[key] !== undefined) {
+      throw new Error('Pool overrides must not replace private host, port, or TLS settings');
+    }
+  }
+}
+
+export function createPostgresPool(
+  connectionString: string,
+  overrides: Partial<PoolConfig> = {},
+  security: DatabaseConnectionSecurity = databaseConnectionSecurityFromEnvironment(),
+): Pool {
   if (!connectionString) throw new Error('DATABASE_URL is required');
   let url: URL;
   try { url = new URL(connectionString); }
   catch { throw new Error('DATABASE_URL must be a valid PostgreSQL URL'); }
   if (!['postgres:', 'postgresql:'].includes(url.protocol)) throw new Error('DATABASE_URL must use PostgreSQL');
+  const privateHost = security.privateHost === undefined ? undefined : security.privateHost.trim().toLowerCase();
+  if (privateHost !== undefined) validatePrivateDatabaseConnection(url, privateHost, overrides);
   const isLoopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
-  for (const key of ['sslmode', 'sslcert', 'sslkey', 'sslrootcert', 'channel_binding', 'options']) {
+  for (const key of CONNECTION_SECURITY_PARAMETERS) {
     url.searchParams.delete(key);
   }
+  const ca = security.caCert?.trim();
   const pool = new Pool({
     connectionString: url.toString(),
-    ssl: isLoopback ? false : { rejectUnauthorized: true },
+    ssl: isLoopback ? false : { rejectUnauthorized: true, ...(ca ? { ca } : {}) },
     enableChannelBinding: !isLoopback,
     max: 4,
     connectionTimeoutMillis: 5_000,
