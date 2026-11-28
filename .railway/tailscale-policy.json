@@ -1,0 +1,26 @@
+{
+  "tagOwners": {
+    "tag:skynet-n8n": ["autogroup:admin"],
+    "tag:skynet-db": ["autogroup:admin"]
+  },
+  "grants": [
+    {
+      "src": ["tag:skynet-n8n"],
+      "dst": ["tag:skynet-db"],
+      "ip": ["tcp:5432"]
+    }
+  ],
+  "tests": [
+    {
+      "src": "tag:skynet-n8n",
+      "proto": "tcp",
+      "accept": ["tag:skynet-db:5432"],
+      "deny": ["tag:skynet-db:22", "tag:skynet-db:5433"]
+    },
+    {
+      "src": "tag:skynet-db",
+      "proto": "tcp",
+      "deny": ["tag:skynet-n8n:5432"]
+    }
+  ]
+}

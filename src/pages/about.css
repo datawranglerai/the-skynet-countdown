@@ -1,0 +1,71 @@
+.about-page.container {
+  max-width: 1056px;
+  padding-block: clamp(64px, 8vw, 112px) clamp(72px, 8vw, 120px);
+}
+
+.about-header {
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--line);
+}
+
+.about-header h1 {
+  margin: 0 0 24px;
+  font-size: clamp(42px, 7.3vw, 96px);
+  line-height: 1.04;
+  letter-spacing: -.04em;
+  text-wrap: wrap;
+}
+
+.about-title-subject { display: block; }
+.about-accent,
+.about-example h2 span { color: var(--accent); }
+
+.about-byline {
+  margin: 0;
+  color: var(--muted);
+  font: 13px/1.6 var(--mono);
+}
+
+.about-essay {
+  max-width: 664px;
+  margin: clamp(32px, 5vw, 64px) 0 0 auto;
+  color: var(--ink-soft);
+  font-size: clamp(17px, 1.5vw, 20px);
+}
+
+.about-essay p {
+  margin-bottom: 24px;
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.about-essay > p:first-child { color: var(--ink); }
+
+.about-example {
+  margin-top: clamp(40px, 6vw, 72px);
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.about-example h2 {
+  margin-bottom: 12px;
+  color: var(--ink);
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.18;
+}
+
+.about-example p { margin-bottom: 4px; }
+
+.about-essay a {
+  color: var(--accent-bright);
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.about-essay a:hover { color: var(--ink); }
+.about-example .text-link { font-size: 14px; }
+
+@media (max-width: 600px) {
+  .about-page.container { padding-top: 48px; }
+  .about-header h1 { font-size: clamp(31px, 8.4vw, 50px); }
+}

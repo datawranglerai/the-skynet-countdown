@@ -20,6 +20,7 @@ export default function Manifesto() {
       <header className="manifesto-hero">
         <div className="manifesto-hero-copy">
           <h1 id="manifesto-heading"><span>The future </span><span>is not set<span className="manifesto-accent">.</span></span></h1>
+          <a className="text-link manifesto-byline" href="#/about">By datawranglerai</a>
         </div>
         <figure className="manifesto-hero-visual">
           <div className="manifesto-atmosphere">

@@ -2,7 +2,7 @@
 
 ## Architecture
 
-The Vite/React frontend runs on GitHub Pages. It fetches `https://api.skynetcountdown.org/dataset` from a small Node.js API on Railway. The API reads Neon PostgreSQL and applies the same scoring and clock calculation used in the tests. Data updates appear on page load, window focus and every 60 seconds while the tab is visible. API snapshots are cached in memory for up to 30 seconds.
+The Vite/React frontend runs on GitHub Pages. It fetches `https://api.skynetcountdown.org/dataset` from a small Node.js API on Railway. The API reads PostgreSQL through its private runtime connection and applies the same scoring and clock calculation used in the tests. Data updates appear on page load, window focus and every 60 seconds while the tab is visible. API snapshots are cached in memory for up to 30 seconds.
 
 `assessments` and `stories` remain the current n8n records. `events` stores their grouping, stable route slugs, public SKYNET IDs and canonical selections. `record_history` preserves previous versions and the assessment version each report describes. New source records receive an event automatically; updates to a selected source advance its published assessment while retaining history. `event_parents` groups duplicate events without rewriting their original records. `event_identity_decisions` records automated classifications, reviews and undo actions.
 
@@ -52,15 +52,17 @@ Configure the service:
 
 | Setting | Value |
 | --- | --- |
-| `DATABASE_URL` | Neon connection for a SELECT-only API account; store it as a sealed Railway variable |
+| `DATABASE_URL` | Sealed connection URL for the SELECT-only `skynet_api_reader` account on the active database |
+| `DATABASE_PRIVATE_HOST` | At cutover, use `${{SkynetDB.RAILWAY_PRIVATE_DOMAIN}}`, which resolves to `skynetdb.railway.internal` in production |
+| `DATABASE_CA_CERT` | Public root CA certificate in multiline PEM format when the database uses its own certificate authority |
 | `CORS_ORIGINS` | `https://skynetcountdown.org,https://www.skynetcountdown.org` |
 | Healthcheck path | `/health` |
 | Healthcheck timeout | 60 seconds |
 | Custom domain | `api.skynetcountdown.org` |
 
-The Dockerfile supplies the start command. Leave the pre-deploy command empty: migrations are deliberate one-off operations and are never run by API startup or a frontend deployment. Use Railway's dashboard settings; its older `railway.toml`/`railway.json` config is deprecated. [Railway configuration documentation](https://docs.railway.com/config-as-code/reference)
+The Dockerfile supplies the start command. Run database restores as one-off operations from inside the target environment. The API opens its PostgreSQL connection at runtime.
 
-After migration, `npm run db:create-api-role` creates a SELECT-only `skynet_api_reader` account and writes its private connection settings to `.env.railway.local` with owner-only file permissions. Copy those values into the Railway service variables. This file is ignored by Git and excluded from the Docker image. Keep the owner connection in the local `.env` for deliberate migration operations. The command refuses to overwrite an existing role or credential file; reuse the existing settings on subsequent deployments.
+After a restore, run `npm run db:create-api-role` from a fresh operator checkout in the target environment with the target owner's private connection. It creates `skynet_api_reader` and writes its URL to an owner-readable `.env.railway.local`. An existing role or credential file stops the command. Retain the Neon reader settings for rollback and put the new reader URL in the API service's sealed `DATABASE_URL`. The Postgres service's default `DATABASE_URL` carries its provisioning user's privileges. Give n8n a separate writer login. If the restore omits access grants with `--no-acl`, reapply the source grants and the `PUBLIC` revocations on privileged reconciliation functions before connecting either application. [Reconciliation permissions](db/002_event_reconciliation.sql#L520)
 
 Add the CNAME and ownership-verification records Railway displays for `api.skynetcountdown.org`. Railway provisions HTTPS. Verify `/health` returns `{"status":"ok"}` and `/dataset` returns the incident dataset before publishing the frontend change. Code changes redeploy the service through Railway's GitHub integration; new database rows need no deployment.
 
@@ -72,6 +74,33 @@ API routes:
 - `GET /health`: readiness, including the ability to read a valid dataset.
 
 The API supports GET/HEAD and CORS preflight only. It has no write endpoints. Database credentials and errors are never returned to the browser. Remote PostgreSQL connections verify TLS certificates and enable channel binding.
+
+### Private PostgreSQL connections
+
+Place the API and Postgres in the same Railway project **and environment**. Railway supplies internal DNS and encrypted networking automatically. Use the database service's actual private hostname and listening port in the reader URL. Set `DATABASE_PRIVATE_HOST` on the API to bind it to that hostname. For the standard Railway image, obtain the database's **public root certificate** through the authenticated database service and set `DATABASE_CA_CERT` if its CA is otherwise untrusted. Verify that the server certificate covers the private hostname. Stage the reader URL, hostname and CA together at cutover and retain the previous variable set for rollback. [Railway private networking](https://docs.railway.com/networking/private-networking) · [Postgres certificate setup](https://github.com/railwayapp-templates/postgres-ssl/blob/main/init-ssl.sh)
+
+The website reaches the API over public HTTPS. Keep Public Access disabled on Postgres. Check the database's **Settings → Networking** for an internal hostname and an empty public domain and TCP proxy list. Run `railway ssh --service "$RAILWAY_API_SERVICE" npm run db:check` from the linked environment to exercise the deployed reader against the dataset. In a reader SQL session, `SELECT current_database(), current_user, ssl, version FROM pg_stat_ssl WHERE pid = pg_backend_pid()` should show the intended database, `skynet_api_reader` and `ssl = true`. Check the public `/health` and `/dataset` after redeployment. [Railway Postgres networking](https://docs.railway.com/databases/postgresql#connecting-externally)
+
+The single n8n node runs in `n8n / production` (project ID `5d0b5fe6-3101-45ac-9b63-b14c2395075e`). In that environment `postgres.railway.internal` reaches n8n’s own Postgres service. Use **`skynetdb.railway.internal:5432`** for the Skynet workflow credential. It reaches the private `skynet-db-link` service, which forwards the connection through Tailscale to `skynet-db-gateway` in `skynet-countdown / production`. There, `skynetdb.railway.internal` is the actual database. The dataset API uses this address directly. [Gateway configuration](.railway/README.md) · [Railway network isolation](https://docs.railway.com/networking/private-networking/how-it-works#network-isolation)
+
+The gateways pass through the database’s TLS handshake. SkynetDB’s server certificate covers `skynetdb.railway.internal` and chains to the same root as the initial rehearsal. At cutover, the Skynet Postgres credential uses database `railway`, user `skynet_n8n_writer` and the password from the private handoff. Select **SSL → Require**, leave **Ignore SSL Issues** off, and paste the public root PEM into **CA Certificate**. This field is present in the deployed n8n 2.49.8 image. When the database CA rotates, update the API and the workflow credential. [n8n Postgres credential](https://docs.n8n.io/integrations/builtin/credentials/postgres/)
+
+Create a dedicated n8n login on the restored database. As the migration administrator, run `psql -X -v n8n_role=skynet_n8n_writer -f db/railway_n8n_writer.sql` against that database and reconnect the login. The chat-memory nodes issue `CREATE TABLE IF NOT EXISTS` during initialization, even when the messages already exist. The role's private `skynet_memory` schema contains a view onto the original `public.n8n_chat_histories` rows. This lets both memory nodes keep their existing settings and session keys while the public schema stays protected. [Writer grants](db/railway_n8n_writer.sql) · [Chat-memory initialization](https://github.com/langchain-ai/langchainjs/blob/6b914bceb4acd4664b12091770a2ddcbf5d8457e/libs/community/langchain-community/src/stores/message/postgres.ts#L104)
+
+### Capture the existing Railway environment as code
+
+The production project is `skynet-countdown`. Its imported definition includes `Dataset API`, `SkynetDB` and the existing `postgres-volume`. Railway keeps application secret values in the environment through `preserve()`. The CLI uses the version of `railway` pinned in the development dependencies to evaluate the TypeScript file. [Project definition and verified baseline](.railway/README.md) · [Railway infrastructure as code](https://docs.railway.com/infrastructure-as-code#import-an-existing-project)
+
+```sh
+railway link --project f3eec9f8-397e-4889-b849-d3b8c7d6ee32 --environment production --service "Dataset API"
+railway private-network status --service SkynetDB
+railway tcp-proxy list --service SkynetDB
+railway config plan --environment production --detailed-exit-code
+```
+
+The IaC definition expresses the API hostname as `DATABASE_PRIVATE_HOST: SkynetDB.env.RAILWAY_PRIVATE_DOMAIN`. It preserves the reader URL and database CA in Railway. Review the private connection on a rehearsal copy before activating those settings at cutover.
+
+For data parity, run `node --experimental-strip-types scripts/postgres-manifest.ts` with the operator's `DATABASE_URL` on each side. It prints a JSON manifest of the public tables, sequences and views. The manifest includes a row count and a SHA-256 hash of all row contents per table. For the final comparison, pause writers first so both manifests describe the same data and sequence positions.
 
 ## GitHub Pages deployment
 
@@ -89,7 +118,7 @@ The frontend loads GoatCounter's official `https://gc.zgo.at/count.js` script an
 
 [src/analytics.ts](src/analytics.ts) enables tracking only in production builds served at `skynetcountdown.org` or `www.skynetcountdown.org`. Local development, local previews and other hostnames do not load the script. Do Not Track also prevents loading; the native client's `skipgc` opt-out remains supported. Script failures or blockers leave the site usable.
 
-Pageviews use the site's actual hash routes: `/`, `/#/incidents`, `/#/methodology` and `/#/incidents/<canonical-event-id>`. The Event Horizon section belongs to the methodology page. Automatic GoatCounter pageviews are disabled so they cannot duplicate the app's counts. Data refreshes and alias redirects do not add pageviews; returning to a page through navigation does. Page titles are captured after the route resolves, and a short bounded queue handles a slow-loading analytics script.
+Pageviews follow the site's hash routes for the clock, archive, individual reports, methodology, manifesto and About. The Event Horizon section belongs to the methodology page. Automatic GoatCounter pageviews are disabled so they cannot duplicate the app's counts. Data refreshes and alias redirects do not add pageviews; returning to a page through navigation does. Page titles are captured after the route resolves, and a short bounded queue handles a slow-loading analytics script.
 
 | Event path | Interaction |
 | --- | --- |
