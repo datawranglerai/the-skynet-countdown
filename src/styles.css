@@ -8,7 +8,7 @@
 /* Hallmark · reworded "01 / THE LETHAL TRIFECTA" to "THE LETHAL TRIFECTA" and "02 / THE AMPLIFIERS" to "THE AMPLIFIERS" · 54 named the ordinals and the owner approved */
 /* Hallmark · waive 37 · DESIGN.md assigns Anta, Barlow Condensed, DM Sans and IBM Plex Mono by role · Barlow carries the clock digits and figures, the fourth face is the instrument */
 /* Hallmark · waive 2b · single-hue ramp mixed from --accent-light, --accent and --accent-dark · DESIGN.md keeps the shallow hero-button bevel as the one lit control on the clock page */
-/* Hallmark · waive 29 · the dial's ember glow and the Event Horizon bar are the instrument DESIGN.md specifies · static glows on the clock only, none behind running text */
+/* Hallmark · waive 29 · the orbit's ember glow and the entered Event Horizon rim are the instrument DESIGN.md specifies · static glows on the clock only, none behind running text */
 /* Hallmark · waive 3 · DESIGN.md asks for a slim red left border on the record note · the slim red border marks the record note and the assessment notes beside a report, never a card */
 /* Hallmark · waive 42 · DESIGN.md fixes the header at logo, four links and the soundtrack switch · the chrome is the project's recorded decision */
 /* Hallmark · dropped the workflow metadata strip under report titles and in archive rows, the boxed arrow on the chart rail, and the card clamp · the finish review named them: the hostname and source link carry the fact, the headline already links, the excerpt now ends on a sentence */
@@ -64,17 +64,10 @@
   --ember: #ffac75;
   --readout-ink: #eee7db;
   --readout-muted: #aaa99c;
-  --readout-rule: #545549;
-  --dial-ink: #adb59f;
-  --progress: #cf5a43;
-  --progress-glow: #c9422e;
   --horizon-deep: #9f3528;
-  --horizon-mid: #a83e2d;
-  --horizon: #e45b42;
-  --horizon-hot: #f56848;
   --horizon-soft: #ce735c;
   --horizon-caption: #d9917c;
-  --horizon-callout: #ff7253;
+  --void: #030403;
   /* notices */
   --alert-line: #743d33;
   --alert-surface: #261814;
@@ -116,6 +109,7 @@ svg { flex-shrink: 0; }
 .button-outline:hover { background: var(--ink); color: var(--bg); }
 .skip-link { position: fixed; top: -80px; left: 20px; z-index: 100; padding: 15px 20px; background: var(--ink); color: var(--bg); clip-path: inset(50%); }
 .skip-link:focus { top: 12px; clip-path: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .site-header { height: 94px; border-bottom: 1px solid var(--line); }
 .header-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--accent); flex-shrink: 0; }
@@ -156,48 +150,81 @@ svg { flex-shrink: 0; }
 .clock-panel { min-width: 0; width: 100%; }
 .clock-panel-top, .clock-panel-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 11px/1.6 var(--mono); letter-spacing: .03em; color: var(--muted); }
 .clock-panel-top { padding-inline: 12px; }
-.clock-instrument { position: relative; width: 100%; margin-top: 12px; }
-.clock-svg { display: block; width: 100%; }
-.clock-progress-glow { fill: none; stroke: var(--progress-glow); stroke-width: 7; opacity: .2; filter: blur(3px); }
-.clock-progress-arc { fill: none; stroke: var(--progress); stroke-width: 3.5; }
-.clock-start-marker { fill: var(--bg); stroke: var(--glint); stroke-width: 1.5; }
-.clock-position-halo { fill: color-mix(in srgb, var(--ember-soft) 10%, transparent); stroke: color-mix(in srgb, var(--ember-soft) 27%, transparent); stroke-width: 1; }
-.clock-position-backplate { fill: var(--bg); stroke: var(--ember); stroke-width: 1; }
-.clock-position-diamond { fill: var(--glint); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--ember-soft) 50%, transparent)); }
-.event-horizon-bloom { opacity: .42; }
-.event-horizon-band { stroke: var(--horizon-deep); stroke-width: .75; }
-.event-horizon-arc { fill: none; stroke: var(--horizon); stroke-width: 1.5; }
-.event-horizon-inner-edge { fill: none; stroke: var(--horizon-mid); stroke-width: 1; }
-.event-horizon-tick { stroke: var(--horizon-hot); stroke-width: 6; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--horizon-hot) 60%, transparent)); }
-.event-horizon-gate-core { stroke: var(--glint); stroke-width: 1.5; }
-.event-horizon-connector { fill: none; stroke: var(--horizon-soft); stroke-width: 1; }
-.event-horizon-callout { position: absolute; left: 2%; top: 13%; transform: translateY(-100%); display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 3px 6px 5px; color: var(--ink); text-decoration: none; }
-.event-horizon-callout-title { font: 500 11px/1.2 var(--mono); letter-spacing: .03em; }
-.event-horizon-callout strong { font: 600 36px/.9 var(--display); letter-spacing: -.015em; color: var(--horizon-callout); text-shadow: 0 0 18px color-mix(in srgb, var(--horizon-hot) 15%, transparent); }
-.event-horizon-callout-caption { font: 400 11px/1.3 var(--mono); letter-spacing: .03em; color: var(--horizon-caption); }
-.event-horizon-callout:hover .event-horizon-callout-title, .event-horizon-callout:focus-visible .event-horizon-callout-title { color: var(--accent-bright); }
-.event-horizon-callout:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
-.has-entered-horizon .event-horizon-band { stroke: var(--horizon-hot); }
-.has-entered-horizon .event-horizon-bloom { opacity: .7; }
-.dial-label { font: 400 11px var(--mono); fill: var(--dial-ink); letter-spacing: .03em; }
-.clock-readout { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; width: 73%; }
-.clock-eyebrow { font: 11px var(--mono); letter-spacing: .03em; margin-bottom: 14px; color: var(--readout-ink); }
-.clock-eyebrow > span { display: inline-block; width: 5px; height: 5px; margin-right: 8px; background: var(--glint); transform: rotate(45deg); }
-.clock-digits { font: 600 clamp(94px, 12.2vw, 175px)/.88 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.04em; color: var(--accent); }
-.clock-digits.is-boundary { transform: scale(.82); }
-.clock-origin { display: flex; align-items: baseline; justify-content: center; gap: 7px; margin-top: 16px; font: 11px/1.4 var(--mono); letter-spacing: .03em; color: var(--readout-muted); }
-.clock-origin strong { font: 500 17px/1 var(--display); letter-spacing: .025em; color: var(--readout-ink); }
-.clock-unit { font: 11px var(--mono); margin-left: 5px; padding-left: 10px; border-left: 1px solid var(--readout-rule); letter-spacing: .03em; color: var(--muted); }
-.clock-pressure { display: flex; align-items: center; justify-content: center; gap: 6px; font: 11px var(--mono); margin-top: 27px; }
-.clock-pressure > span:last-child { color: var(--muted); font-size: 11px; }
-.event-horizon-status { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 12px; min-height: 36px; margin-top: -5px; padding: 0 12px 9px; font: 11px/1.5 var(--mono); letter-spacing: .03em; color: var(--muted); }
-.event-horizon-editorial:hover { color: var(--accent); }
-.event-horizon-state { display: inline-flex; align-items: center; gap: 6px; }
-.event-horizon-state i { width: 4px; height: 4px; background: currentColor; }
+/* The reading sits above the orbit: units instead of a colon, then momentum told as evidence. */
+.clock-reading { margin-top: 18px; padding-inline: 12px; }
+.clock-reading-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 40px; }
+.clock-reading-main { display: grid; gap: 14px; }
+.clock-digits { display: flex; align-items: baseline; margin: 0; font: 600 clamp(76px, 7.4vw, 112px)/.8 var(--display); letter-spacing: -.015em; color: var(--accent); white-space: nowrap; }
+.clock-unit { margin: 0 .9em 0 .45em; font: 500 13px/1 var(--mono); letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.clock-unit:last-child { margin-right: 0; }
+.clock-qualifier { margin-right: .08em; font-size: .5em; }
+.clock-destination { margin: 0; font: 500 13px/1.4 var(--mono); letter-spacing: .03em; color: var(--readout-ink); }
+.clock-momentum { display: grid; gap: 2px; margin: 0 0 2px; font: 400 11px/1.6 var(--mono); letter-spacing: .03em; color: var(--muted); }
+.clock-momentum strong { font-weight: 500; color: var(--ink); }
+.event-horizon-status { display: flex; align-items: center; flex-wrap: wrap; gap: 0 18px; margin-bottom: 8px; font: 11px/1.5 var(--mono); letter-spacing: .03em; color: var(--muted); }
+.event-horizon-state { display: inline-flex; align-items: center; gap: 8px; }
+.event-horizon-state i { width: 6px; height: 6px; background: currentColor; transform: rotate(45deg); }
 .event-horizon-status.is-active .event-horizon-state { color: var(--accent); }
-.event-horizon-editorial { min-height: 32px; display: inline-flex; align-items: center; color: var(--ink); }
-.clock-panel-bottom { justify-content: flex-end; border-top: 1px solid var(--line); padding: 14px 0 0; font-size: 11px; letter-spacing: .03em; }
-.clock-panel-bottom a { padding-block: 8px; color: var(--ink); }
+.event-horizon-editorial { min-height: 44px; display: inline-flex; align-items: center; color: var(--ink); }
+.event-horizon-editorial:hover { color: var(--accent); }
+/* Decaying Orbit: closer to the centre is closer to midnight, one turn a year, and the black disc holds the final two minutes. */
+.clock-instrument { position: relative; width: min(100%, 520px); margin: 20px auto 0; }
+.clock-visual { position: relative; }
+.orbit-svg { display: block; width: 100%; height: auto; }
+.orbit-start-ring, .orbit-horizon, .orbit-horizon-glow, .orbit-current-ring, .orbit-trail polyline, .orbit-ember-ring, .orbit-entry { vector-effect: non-scaling-stroke; }
+.orbit-start-ring { stroke: var(--line); stroke-width: 1.5; }
+.orbit-horizon { fill: var(--void); stroke: var(--horizon-deep); stroke-width: 1; stroke-opacity: .75; }
+.has-entered-horizon .orbit-horizon { stroke: var(--accent); stroke-width: 1.5; stroke-opacity: 1; }
+.orbit-horizon-glow { stroke: var(--accent); stroke-width: 3; stroke-opacity: .6; }
+.orbit-current-ring { stroke: var(--accent); stroke-opacity: .16; }
+.orbit-trail polyline { stroke: var(--accent); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+.orbit-dots circle { fill: var(--accent); }
+.orbit-dots .is-still { fill: var(--muted); fill-opacity: .4; }
+.orbit-midnight { fill: var(--horizon-caption); }
+.orbit-entry { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
+.orbit-ember-ring { stroke: var(--ember); stroke-opacity: .7; }
+.orbit-ember-core { fill: var(--glint); }
+.orbit-label { position: absolute; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; font: 400 11px/1.3 var(--mono); letter-spacing: .03em; color: var(--muted); pointer-events: none; }
+.orbit-midnight-label { color: var(--readout-muted); }
+.event-horizon-callout { position: absolute; left: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; min-width: 44px; min-height: 44px; max-width: 10ch; padding: 4px 6px; font: 500 11px/1.3 var(--mono); letter-spacing: .03em; text-align: center; color: var(--horizon-caption); }
+.event-horizon-callout:hover { color: var(--accent-bright); }
+.event-horizon-callout:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.has-entered-horizon .event-horizon-callout { max-width: none; white-space: nowrap; }
+/* Orbit explorer: hover, tap or the arrow keys pick a dot, and the card beside it links to the report. */
+.orbit-hit { position: absolute; inset: 0; }
+.orbit-hit.is-pointing { cursor: pointer; }
+.orbit-highlight { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.orbit-highlight circle { stroke: var(--glint); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.clock-instrument:has(.orbit-browse:focus-visible) { outline: 2px solid var(--accent); outline-offset: 6px; }
+/* The hover tooltip lives on <body>, follows the pointer and never catches it, so scanning stays smooth. */
+.orbit-tip { position: fixed; z-index: 50; top: 0; left: 0; display: grid; gap: 6px; width: min(300px, calc(100vw - 16px)); padding: 10px 12px; background: var(--surface-deep); border: 1px solid var(--line-control); box-shadow: 0 12px 28px var(--shadow); pointer-events: none; }
+.orbit-tip strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font: 500 13.5px/1.4 var(--body); color: var(--ink); }
+.orbit-tip span { font: 400 11px/1.5 var(--mono); letter-spacing: .03em; color: var(--muted); }
+.orbit-tip .orbit-tip-action { color: var(--accent); }
+.orbit-card { position: absolute; z-index: 2; top: 0; left: 0; width: min(272px, 100%); padding: 12px 14px; background: var(--surface-deep); border: 1px solid var(--line-control); box-shadow: 0 14px 32px var(--shadow); }
+.orbit-card-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; font: 400 11px/1.5 var(--mono); letter-spacing: .03em; color: var(--muted); }
+.orbit-card-link { display: grid; align-content: start; gap: 6px; min-height: 44px; margin-top: 8px; color: var(--ink); }
+.orbit-card-link strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font: 500 14px/1.4 var(--body); }
+.orbit-card-link span { font: 500 11px/1.5 var(--mono); letter-spacing: .03em; color: var(--accent); }
+.orbit-card-link:hover strong { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.orbit-card-link:hover span { color: var(--accent-bright); }
+.orbit-card :focus-visible { outline-offset: 2px; }
+.orbit-card-day { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px -14px -12px; border-top: 1px solid var(--line); font: 400 11px/1.5 var(--mono); letter-spacing: .03em; color: var(--muted); }
+.orbit-card-day button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; font: 400 18px/1 var(--mono); color: var(--ink); }
+.orbit-card-day button:hover { color: var(--accent); }
+/* The legend fills a two-column grid beneath the orbit; the working link takes its sixth cell. */
+.clock-panel-bottom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 6px 24px; margin-top: 8px; border-top: 1px solid var(--line); padding: 14px 0 0; }
+.orbit-legend { grid-column: 1 / -1; grid-row: 1 / span 3; display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid; margin: 0; padding: 0; list-style: none; font: 400 12px/1.5 var(--body); letter-spacing: 0; }
+.orbit-legend li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.orbit-legend svg { flex: none; overflow: visible; }
+.legend-ring { stroke: var(--line-control); }
+.legend-midnight { fill: var(--horizon-caption); }
+.legend-dot { fill: var(--accent); }
+.legend-turn { stroke: var(--accent); stroke-width: 1.2; }
+.legend-disc { fill: var(--void); stroke: var(--horizon-deep); }
+.legend-rim { fill: var(--void); stroke: var(--accent); stroke-width: 1.5; }
+.legend-hover { stroke: var(--glint); stroke-width: 1.2; }
+.clock-panel-bottom a { grid-column: 2; grid-row: 3; justify-self: end; padding-block: 4px; color: var(--ink); }
 .clock-panel-bottom a:hover { color: var(--accent); }
 .stats-strip { display: grid; grid-template-columns: 1fr 1fr 1fr 1.12fr; padding-block: 27px; border-block: 1px solid var(--line); }
 .stats-strip {
@@ -500,18 +527,20 @@ summary::-webkit-details-marker { display: none; }
 .record-provenance > .text-link { margin-top: 12px; font-size: 11px; }
 
 @media (min-width: 1600px) { .hero { padding-block: 70px; } }
+/* Two-column hero: keep the reading, orbit and key inside the first screen on shorter displays. */
+@media (min-width: 901px) {
+  .clock-instrument { width: min(100%, 520px, max(340px, calc(100svh - 410px))); }
+  .has-entered-horizon .clock-instrument { width: min(100%, 520px, max(320px, calc(100svh - 454px))); }
+}
 @media (max-width: 1150px) {
   .container { width: calc(100% - 72px); }
   .hero { gap: 24px; }
   .hero h1 { font-size: 6.1vw; }
   .hero-actions { gap: 16px; flex-wrap: wrap; }
   .hero-description { max-width: 310px; }
-  .clock-digits { font-size: 13.1vw; }
-  .clock-instrument { margin-top: 34px; }
-  .clock-panel-bottom { align-items: flex-start; }
+  .clock-digits { font-size: clamp(72px, 8.2vw, 100px); }
+  .clock-reading-row { column-gap: 28px; }
   .chart-axis, .timeline-horizon-label, .timeline-transition-marker text { font-size: 13px; }
-  .dial-label { font-size: 13px; }
-  .clock-pressure { margin-top: 21px; }
   .hero-footnote { margin-top: 24px; }
   .stats-strip > div { gap: 15px; }
   .stat-number { font-size: 46px; }
@@ -533,17 +562,10 @@ summary::-webkit-details-marker { display: none; }
   .hero-actions { gap: 8px; }
   .hero-actions .button { min-height: 44px; padding: 12px 14px; font-size: 11px; gap: 12px; }
   .hero-actions .text-link { font-size: 11px; }
-  .clock-panel-top { padding-inline: 0; }
-  .event-horizon-callout { gap: 2px; padding-inline: 3px; }
-  .event-horizon-callout-title { font-size: 11px; }
-  .event-horizon-callout strong { font-size: 30px; }
-  .clock-eyebrow { margin-bottom: 9px; }
-  .clock-origin { gap: 5px; margin-top: 10px; }
-  .clock-origin strong { font-size: 15px; }
-  .clock-unit { margin-left: 2px; padding-left: 7px; }
-  .clock-pressure { margin-top: 17px; }
+  .clock-panel-top, .clock-reading { padding-inline: 0; }
+  .clock-digits { font-size: 64px; }
+  .clock-unit { font-size: 11px; }
   .chart-axis, .timeline-horizon-label, .timeline-transition-marker text { font-size: 18px; }
-  .dial-label { font-size: 16px; }
   .stats-strip { grid-template-columns: 1fr 1fr; row-gap: 24px; }
   .stats-strip > div:nth-child(even) { border-right: 0; }
   .stats-strip > div:nth-child(3) { justify-content: flex-start; }
@@ -584,6 +606,9 @@ summary::-webkit-details-marker { display: none; }
   .soundtrack-message:not(:empty) { top: calc(100% + 52px); }
 }
 @media (max-width: 600px) {
+  .clock-panel-bottom { grid-template-columns: minmax(0, 1fr); }
+  .orbit-legend { grid-row: auto; grid-template-rows: none; }
+  .clock-panel-bottom a { grid-column: 1; grid-row: auto; padding-block: 8px; }
   .container { width: calc(100% - 40px); }
   .data-stale-notice { width: calc(100% - 40px); align-items: flex-start; }
   .brand-mark { width: 34px; height: 34px; }
@@ -600,14 +625,9 @@ summary::-webkit-details-marker { display: none; }
   .hero-actions .text-link { font-size: 11px; }
   .hero-footnote { margin-top: 24px; }
   .clock-panel { max-width: 470px; margin-inline: auto; }
-  .clock-digits { font-size: clamp(110px, 29vw, 157px); }
-  .clock-eyebrow { margin-bottom: 12px; }
-  .clock-origin { margin-top: 12px; }
-  .clock-pressure { margin-top: 22px; }
-  .clock-panel-bottom { flex-direction: row; align-items: center; }
+  .clock-digits { font-size: clamp(64px, 20vw, 96px); }
   .chart-axis, .timeline-horizon-label { font-size: 28px; }
   .timeline-transition-marker text { font-size: 20px; }
-  .dial-label { font-size: 18px; }
   .stats-strip { padding-block: 24px; row-gap: 23px; }
   .stats-strip > div { gap: 13px; }
   .stat-number { font-size: 47px; }

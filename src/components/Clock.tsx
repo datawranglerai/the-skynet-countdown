@@ -1,93 +1,374 @@
-import { CALIBRATION, formatTime, formatPressure } from '../lib/calibration';
-import type { Dataset } from '../lib/types';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { formatSpokenTime, formatTimeParts } from '../lib/calibration';
+import { buildOrbit, nearestDot, ORBIT, placeOrbitCard, placeOrbitTip, recentEvidence, type OrbitDot, type OrbitPoint } from '../lib/orbit';
+import { MAX_SCORE } from '../lib/scoring';
+import type { Dataset, Incident } from '../lib/types';
+import { dateLabel } from './Shared';
+
+const { size, centre, radius } = ORBIT;
+// The top keeps room for the start label; below the ring only the ember's glow needs space.
+const viewHeight = size - 24;
+const toTop = (y: number) => `${((y / viewHeight) * 100).toFixed(3)}%`;
+const labelY = centre - radius - 24;
+const pointList = (points: OrbitPoint[]) => points.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+// Recent evidence glows; older marks settle back towards a floor so the whole record stays visible.
+const recency = (ageDays: number, days: number, floor: number, ceiling: number) =>
+  (floor + (ceiling - floor) * Math.exp(-Math.max(0, ageDays) / days)).toFixed(3);
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+const dotRadius = (dot: OrbitDot) => (dot.moved ? 1.5 + dot.score * .19 : 1.2);
+
+// How far from a dot a pointer still selects it, in CSS pixels. A finger needs more room than a mouse.
+const REACH_PX = { mouse: 16, touch: 22 };
+// Space between the pointer and the hover tooltip, and between a dot's edge and a pinned card.
+const TIP_GAP_PX = 16;
+const CARD_GAP_PX = 10;
+const BROWSE_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Enter', ' ']);
+
+function movementText(seconds: number) {
+  if (seconds >= 10) return `−${Math.round(seconds)}s`;
+  if (seconds >= 0.1) return `−${seconds.toFixed(1)}s`;
+  if (seconds >= 0.01) return `−${seconds.toFixed(2)}s`;
+  return 'under 0.01s';
+}
+
+const cardMovement = (seconds: number) => (seconds > 0 ? `MOVED ${seconds < 0.01 ? '<0.01s' : movementText(seconds)}` : 'NO MOVEMENT');
+const describe = (incident: Incident) =>
+  `${dateLabel(incident.assessment.date, true)}: ${incident.headline}. Score ${incident.scoring.totalPoints} of ${MAX_SCORE}.`;
+
+type Selection = { id: string; mode: 'pin' | 'keyboard' };
+
+/**
+ * Hovering scans the orbit: the nearest dot is ringed at once and a tooltip follows the pointer
+ * without ever catching it, and a click opens the report. A tap, the arrow keys or a click on a spot
+ * shared by several same-day incidents opens a card instead, which holds the report link and pages
+ * through the incidents on that day.
+ */
+function OrbitExplorer({ dots, incidents }: { dots: OrbitDot[]; incidents: Incident[] }) {
+  const byId = useMemo(() => new Map(incidents.map((incident) => [incident.id, incident])), [incidents]);
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [pointing, setPointing] = useState(false);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  const browseRef = useRef<HTMLInputElement>(null);
+  const pointerType = useRef('mouse');
+  const pointer = useRef<OrbitPoint | null>(null);
+
+  const sameDayAs = (dot: OrbitDot) => {
+    const date = byId.get(dot.id)?.assessment.date;
+    return dots.filter((other) => byId.get(other.id)?.assessment.date === date);
+  };
+  const hovered = hoverId ? dots.find((dot) => dot.id === hoverId) : undefined;
+  const hoveredIncident = hovered && byId.get(hovered.id);
+  const hoveredDay = hovered ? sameDayAs(hovered) : [];
+  const index = selection ? dots.findIndex((dot) => dot.id === selection.id) : -1;
+  const dot = index >= 0 ? dots[index] : undefined;
+  const incident = dot && byId.get(dot.id);
+  const sameDay = dot ? sameDayAs(dot) : [];
+  const dayPosition = dot ? sameDay.indexOf(dot) : -1;
+  const browseIndex = index >= 0 ? index : dots.length - 1;
+  const browsed = byId.get(dots[browseIndex].id);
+  const ringed = hovered ?? dot;
+
+  const dotAt = (event: ReactPointerEvent | ReactMouseEvent, reachPx: number) => {
+    const box = layerRef.current?.getBoundingClientRect();
+    if (!box?.width || !box.height) return undefined;
+    const scale = size / box.width;
+    return nearestDot(dots, { x: (event.clientX - box.left) * scale, y: (event.clientY - box.top) * (viewHeight / box.height) }, reachPx * scale);
+  };
+  const placeTip = useCallback(() => {
+    const tip = tipRef.current;
+    const layer = layerRef.current;
+    if (!tip || !layer || !pointer.current) return;
+    const box = layer.getBoundingClientRect();
+    const position = placeOrbitTip(
+      pointer.current,
+      { x: box.left + box.width / 2, y: box.top + (box.height * centre) / viewHeight },
+      tip.getBoundingClientRect(),
+      { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
+      TIP_GAP_PX,
+    );
+    tip.style.transform = `translate(${Math.round(position.x)}px, ${Math.round(position.y)}px)`;
+  }, []);
+  // A real link click keeps navigation and analytics the same as the site's other report links.
+  const openReport = (id: string, event: ReactMouseEvent) => {
+    const href = `#/incidents/${id}`;
+    if (event.metaKey || event.ctrlKey) {
+      window.open(new URL(href, window.location.href).toString(), '_blank', 'noopener');
+      return;
+    }
+    const link = document.createElement('a');
+    link.href = href;
+    link.textContent = byId.get(id)?.headline ?? '';
+    layerRef.current?.append(link);
+    link.click();
+    link.remove();
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
+    pointer.current = { x: event.clientX, y: event.clientY };
+    const target = dotAt(event, REACH_PX.mouse);
+    setPointing(Boolean(target));
+    // A pinned card holds still so the pointer can reach its links; hovering resumes when it closes.
+    if (selection?.mode === 'pin') return;
+    if (target && selection) setSelection(null);
+    setHoverId(target?.id ?? null);
+    placeTip();
+  };
+  const onPointerLeave = () => {
+    setPointing(false);
+    setHoverId(null);
+  };
+  const onClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    const touch = pointerType.current === 'touch';
+    const target = dotAt(event, touch ? REACH_PX.touch : REACH_PX.mouse);
+    setHoverId(null);
+    if (!target) {
+      setSelection(null);
+      return;
+    }
+    if (touch || sameDayAs(target).length > 1) {
+      setSelection({ id: target.id, mode: 'pin' });
+      return;
+    }
+    setSelection(null);
+    openReport(target.id, event);
+  };
+  const step = (direction: number) => {
+    const next = sameDay[(dayPosition + direction + sameDay.length) % sameDay.length];
+    if (next && selection) setSelection({ id: next.id, mode: selection.mode });
+  };
+
+  const open = Boolean(selection || hoverId);
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (cardRef.current?.contains(document.activeElement)) browseRef.current?.focus();
+      setSelection(null);
+      setHoverId(null);
+    };
+    // The page moves under a still pointer when it scrolls, so the tooltip would point at the wrong dot.
+    const onScroll = () => setHoverId(null);
+    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [open]);
+  useEffect(() => {
+    if (selection?.mode !== 'pin') return;
+    // A pinned card stays open until the reader clicks or taps somewhere else.
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!layerRef.current?.contains(target) && !cardRef.current?.contains(target)) setSelection(null);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [selection]);
+  useLayoutEffect(() => { placeTip(); }, [hoverId, placeTip]);
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    const layer = layerRef.current;
+    if (!card || !layer || !dot) return;
+    const place = () => {
+      const box = layer.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      // The card may use the panel's full width but stays within the orbit's height, clear of the
+      // reading above and the legend below.
+      const panel = layer.closest('.clock-panel')?.getBoundingClientRect() ?? box;
+      const scaleX = box.width / size;
+      const scaleY = box.height / viewHeight;
+      const cardBox = card.getBoundingClientRect();
+      const position = placeOrbitCard(
+        { x: dot.x * scaleX, y: dot.y * scaleY },
+        dotRadius(dot) * scaleX + CARD_GAP_PX,
+        { width: cardBox.width, height: cardBox.height },
+        { left: panel.left - box.left, top: 0, right: panel.right - box.left, bottom: box.height },
+        { x: centre * scaleX, y: centre * scaleY },
+      );
+      // Whole pixels keep the text crisp; rounding down keeps a card at the foot of the orbit inside it.
+      card.style.transform = `translate(${Math.round(position.x)}px, ${Math.floor(position.y)}px)`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [dot]);
+
+  return <>
+    <div ref={layerRef} className={`orbit-hit${pointing ? ' is-pointing' : ''}`} aria-hidden="true"
+      onPointerDown={(event) => { pointerType.current = event.pointerType; }}
+      onPointerMove={onPointerMove} onPointerLeave={onPointerLeave} onClick={onClick}>
+      {ringed && <svg className="orbit-highlight" viewBox={`0 0 ${size} ${viewHeight}`} fill="none" focusable="false">
+        <circle cx={ringed.x.toFixed(1)} cy={ringed.y.toFixed(1)} r={(dotRadius(ringed) + 5).toFixed(1)} />
+      </svg>}
+    </div>
+    {hovered && hoveredIncident && createPortal(<div ref={tipRef} className="orbit-tip" aria-hidden="true">
+      <strong>{hoveredIncident.headline}</strong>
+      <span>{dateLabel(hoveredIncident.assessment.date, true).toUpperCase()} · SCORE {hoveredIncident.scoring.totalPoints}/{MAX_SCORE} · {cardMovement(hoveredIncident.movementSeconds)}</span>
+      <span className="orbit-tip-action">{hoveredDay.length > 1
+        ? `${hoveredDay.indexOf(hovered) + 1} OF ${hoveredDay.length} ON THIS DAY · CLICK TO SEE ALL`
+        : 'CLICK TO READ THE REPORT'}</span>
+    </div>, document.body)}
+    <div className="orbit-browser" onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setSelection((current) => (current?.mode === 'keyboard' ? null : current));
+    }}>
+      <input ref={browseRef} className="orbit-browse visually-hidden" type="range" min={0} max={dots.length - 1} step={1} value={browseIndex}
+        aria-label="Browse the incidents on the orbit" aria-valuetext={browsed ? describe(browsed) : undefined}
+        onFocus={() => {
+          setHoverId(null);
+          if (!selection) setSelection({ id: dots[browseIndex].id, mode: 'keyboard' });
+        }}
+        onChange={(event) => {
+          const next = dots[Number(event.currentTarget.value)];
+          if (next) setSelection({ id: next.id, mode: 'keyboard' });
+        }}
+        onKeyDown={(event) => {
+          // After Escape, any browsing key brings the card back; a value change then moves it on.
+          if (!selection) {
+            if (BROWSE_KEYS.has(event.key)) setSelection({ id: dots[browseIndex].id, mode: 'keyboard' });
+            return;
+          }
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          linkRef.current?.click();
+        }} />
+      {incident && <div ref={cardRef} className="orbit-card">
+        <p className="orbit-card-meta">
+          <time dateTime={incident.assessment.date}>{dateLabel(incident.assessment.date, true).toUpperCase()}</time>
+          <span>SCORE {incident.scoring.totalPoints}/{MAX_SCORE}</span>
+          <span>{cardMovement(incident.movementSeconds)}</span>
+        </p>
+        <a ref={linkRef} className="orbit-card-link" href={`#/incidents/${incident.id}`}>
+          <strong>{incident.headline}</strong>
+          <span>READ THE REPORT</span>
+        </a>
+        {sameDay.length > 1 && <div className="orbit-card-day">
+          <button type="button" aria-label="Previous incident on this day" onClick={() => step(-1)}>‹</button>
+          <span>{dayPosition + 1} OF {sameDay.length} ON THIS DAY</span>
+          <button type="button" aria-label="Next incident on this day" onClick={() => step(1)}>›</button>
+        </div>}
+      </div>}
+    </div>
+  </>;
+}
+
+function legendFor(horizonActive: boolean): { icon: ReactNode; text: string }[] {
+  return [
+    // Short enough to stay on one line in the two-column legend down to a 1024px-wide screen.
+    { icon: <><circle className="legend-ring" cx="9" cy="9" r="8" /><circle className="legend-midnight" cx="9" cy="9" r="1.6" /></>, text: 'Closer in, closer to midnight' },
+    { icon: <><circle className="legend-dot" cx="5" cy="9" r="1.6" /><circle className="legend-dot" cx="12" cy="9" r="3.4" /></>, text: 'A dot per incident, sized by score' },
+    { icon: <path className="legend-turn" d="M9 2a7 7 0 1 1-6.6 4.7" />, text: 'One turn is one year' },
+    horizonActive
+      ? { icon: <circle className="legend-rim" cx="9" cy="9" r="6" />, text: 'The red rim is the Event Horizon' }
+      : { icon: <circle className="legend-disc" cx="9" cy="9" r="6" />, text: 'The disc holds the final 2 minutes' },
+    { icon: <><circle className="legend-dot" cx="9" cy="9" r="2" /><circle className="legend-hover" cx="9" cy="9" r="6" /></>, text: 'Hover or tap a dot to see it' },
+  ];
+}
 
 export default function Clock({ dataset }: { dataset: Dataset }) {
-  const clockLabel = formatTime(dataset.remainingSeconds);
-  const progress = Math.max(0, Math.min(1, (CALIBRATION.startingSeconds - dataset.remainingSeconds) / CALIBRATION.startingSeconds));
-  const circumference = 2 * Math.PI * 208;
-  const positionAngle = progress * Math.PI * 2 - Math.PI / 2;
-  const position = { x: 300 + Math.cos(positionAngle) * 208, y: 300 + Math.sin(positionAngle) * 208 };
-  const halfwayAngle = progress * Math.PI - Math.PI / 2;
-  const halfway = { x: 300 + Math.cos(halfwayAngle) * 208, y: 300 + Math.sin(halfwayAngle) * 208 };
-  // Two arcs also cover a complete turn when floating-point progress reaches 1.
-  const progressSector = `M300 300L300 92A208 208 0 0 1 ${halfway.x} ${halfway.y}A208 208 0 0 1 ${position.x} ${position.y}Z`;
-  const progressDash = `${circumference * progress} ${circumference}`;
-  const horizonProgress = (CALIBRATION.startingSeconds - CALIBRATION.horizonSeconds) / CALIBRATION.startingSeconds;
-  const horizonAngle = horizonProgress * Math.PI * 2 - Math.PI / 2;
-  const pointAtHorizon = (radius: number) => ({ x: 300 + Math.cos(horizonAngle) * radius, y: 300 + Math.sin(horizonAngle) * radius });
-  const outer = pointAtHorizon(242);
-  const inner = pointAtHorizon(216);
-  const gateStart = pointAtHorizon(206);
-  const gateEnd = pointAtHorizon(252);
-  const horizonPath = `M${outer.x} ${outer.y} A242 242 0 0 1 300 58`;
-  const horizonBand = `${horizonPath} L300 84 A216 216 0 0 0 ${inner.x} ${inner.y} Z`;
-  const horizonTick = {
-    x1: gateStart.x,
-    y1: gateStart.y,
-    x2: gateEnd.x,
-    y2: gateEnd.y,
-  };
-  const horizonActive = dataset.clock.phase === 'event-horizon';
-  const phaseDescription = horizonActive
-    ? 'The Event Horizon phase is active following a published human decision.'
-    : 'The clock is approaching the Event Horizon at 02:00. Crossing it requires a published human decision.';
+  const orbit = buildOrbit(dataset);
+  const evidence = recentEvidence(dataset);
+  const reading = formatTimeParts(dataset.remainingSeconds);
+  const spoken = formatSpokenTime(dataset.remainingSeconds);
+  const horizonActive = orbit.view === 'event-horizon';
+  const lensRadius = Math.min(orbit.horizonRadius * 2.4, viewHeight - centre);
+  const latest = dateLabel(dataset.lastUpdated, true);
+  const visualLabel = [
+    `${spoken} of symbolic time to midnight.`,
+    `The orbit starts at 15 minutes on ${dateLabel(orbit.originDate, true)} and turns once a year; each of the ${plural(dataset.incidents.length, 'incident')} is a dot sized by its score, and the closer the orbit comes to the centre, the closer the clock is to midnight.`,
+    evidence.incidents
+      ? `In the 30 days to ${latest}, ${plural(evidence.incidents, 'incident')} added ${plural(evidence.points, 'evidence point')}.`
+      : `No incidents were recorded in the 30 days to ${latest}.`,
+    horizonActive
+      ? 'The Event Horizon phase is active following a published human decision. The view shows the final two minutes inside the Event Horizon, with midnight at the centre.'
+      : 'The black disc marks the Event Horizon at 2 minutes. Crossing it requires a published human decision.',
+  ].join(' ');
+
   return <div className={`clock-panel${horizonActive ? ' has-entered-horizon' : ''}`}>
     <div className="clock-panel-top"><span>HUMAN CONTROL MONITOR</span></div>
-    <div className="clock-instrument">
-      <div className="clock-visual" role="img" aria-label={`${clockLabel} symbolic minutes to midnight, from a starting position of ${formatTime(CALIBRATION.startingSeconds)}. The red sector shows progress; the bright arc and diamond mark the current position. Editorial pressure index ${formatPressure(dataset.pressure)} out of 100. ${phaseDescription} The hatched danger zone marks the final two minutes.`}>
-      <svg className="clock-svg" viewBox="0 0 600 600" fill="none" aria-hidden="true">
-        <defs>
-          <radialGradient id="dial-glow"><stop offset="0" stopColor="#eb553e" stopOpacity=".06" /><stop offset="1" stopColor="#eb553e" stopOpacity="0" /></radialGradient>
-          <radialGradient id="progress-sector-shade" gradientUnits="userSpaceOnUse" cx="300" cy="300" r="208"><stop stopColor="var(--accent)" stopOpacity=".025" /><stop offset=".55" stopColor="var(--accent)" stopOpacity=".07" /><stop offset="1" stopColor="var(--accent)" stopOpacity=".18" /></radialGradient>
-          <linearGradient id="horizon-crimson" gradientUnits="userSpaceOnUse" x1={outer.x} y1={outer.y} x2="300" y2="58"><stop stopColor="#79251d" /><stop offset=".5" stopColor="#451611" /><stop offset="1" stopColor="#8c291e" /></linearGradient>
-          <pattern id="horizon-hatching" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0V9" stroke="#f66b50" strokeWidth="1.4" opacity=".58" /></pattern>
-          <filter id="horizon-bloom" x="-35%" y="-50%" width="170%" height="200%" colorInterpolationFilters="sRGB"><feGaussianBlur stdDeviation="7" /></filter>
-        </defs>
-        <circle cx="300" cy="300" r="260" fill="url(#dial-glow)" />
-        {progress > 0 && <path className="clock-progress-sector" d={progressSector} fill="url(#progress-sector-shade)" />}
-        <path d="M300 31v30M300 539v30M31 300h30m478 0h30" stroke="#5a6156" strokeWidth="1" />
-        <circle cx="300" cy="300" r="250" stroke="#252b24" strokeDasharray="2 7" />
-        <circle cx="300" cy="300" r="208" stroke="#33392f" strokeWidth="2" />
-        <circle className="clock-progress-glow" cx="300" cy="300" r="208" strokeDasharray={progressDash} transform="rotate(-90 300 300)" />
-        <circle className="clock-progress-arc" cx="300" cy="300" r="208" strokeDasharray={progressDash} transform="rotate(-90 300 300)" />
-        <circle cx="300" cy="300" r="194" stroke="#272d26" />
-        <path className="event-horizon-bloom" d={horizonBand} fill="url(#horizon-crimson)" filter="url(#horizon-bloom)" />
-        <path className="event-horizon-band" d={horizonBand} fill="url(#horizon-crimson)" />
-        <path d={horizonBand} fill="url(#horizon-hatching)" />
-        <path className="event-horizon-arc" d={horizonPath} />
-        <path className="event-horizon-inner-edge" d={`M${inner.x} ${inner.y} A216 216 0 0 1 300 84`} />
-        {Array.from({ length: 100 }, (_, index) => {
-          const angle = (index / 100) * Math.PI * 2 - Math.PI / 2;
-          const inHorizon = index / 100 >= horizonProgress;
-          const tickInner = inHorizon ? 247 : index % 5 === 0 ? 219 : 227;
-          const tickOuter = inHorizon ? 253 : 237;
-          return <line key={index} x1={300 + Math.cos(angle) * tickInner} y1={300 + Math.sin(angle) * tickInner} x2={300 + Math.cos(angle) * tickOuter} y2={300 + Math.sin(angle) * tickOuter} stroke={inHorizon ? '#d55a43' : index / 100 <= progress ? 'var(--accent)' : '#495041'} strokeWidth={index % 5 === 0 ? '2' : '1'} />;
-        })}
-        <path className="event-horizon-connector" d={`M20 90H82L${gateEnd.x} ${gateEnd.y}`} />
-        <line className="event-horizon-tick" {...horizonTick} />
-        <line className="event-horizon-gate-core" {...horizonTick} />
-        <circle className="clock-start-marker" cx="300" cy="92" r="3" />
-        <g className="clock-position-marker" transform={`translate(${position.x} ${position.y})`}>
-          <circle className="clock-position-halo" r="16" />
-          <circle className="clock-position-backplate" r="11" />
-          <path className="clock-position-diamond" d="M0-8 8 0 0 8-8 0Z" />
-        </g>
-        <path d="m294 72 6 10 6-10" fill="var(--accent)" />
-        <path d="M129 290h12m-6-6v12m324-6h12m-6-6v12" stroke="#68705f" />
-        <text x="300" y="139" textAnchor="middle" className="dial-label">MIDNIGHT / 00:00</text>
-      </svg>
-      <div className="clock-readout"><div className="clock-eyebrow"><span /> CURRENT POSITION</div><div className={`clock-digits${clockLabel.startsWith('>') ? ' is-boundary' : ''}`}>{clockLabel}</div><div className="clock-origin"><span>FROM</span><strong>{formatTime(CALIBRATION.startingSeconds)}</strong><span className="clock-unit">SYMBOLIC MIN : SEC</span></div><div className="clock-pressure">{formatPressure(dataset.pressure)}<span>/100 EVIDENCE PRESSURE</span></div></div>
+    <div className="clock-reading">
+      {horizonActive && <div className="event-horizon-status is-active">
+        <span className="event-horizon-state"><i />EVENT HORIZON PHASE</span>
+        {dataset.clock.approval?.editorialUrl && <a className="event-horizon-editorial" href={dataset.clock.approval.editorialUrl}>READ THE DECISION</a>}
+      </div>}
+      <div className="clock-reading-row">
+        <div className="clock-reading-main">
+          <p className="visually-hidden">{spoken} to midnight</p>
+          <p className="clock-digits" aria-hidden="true">
+            {reading.qualifier && <><span className="clock-qualifier">{reading.qualifier}</span>{' '}</>}
+            <span>{reading.minutes}</span>{' '}<span className="clock-unit">min</span>{' '}<span>{reading.seconds}</span>{' '}<span className="clock-unit">sec</span>
+          </p>
+          <p className="clock-destination" aria-hidden="true">TO MIDNIGHT</p>
+        </div>
+        <p className="clock-momentum">
+          {evidence.incidents
+            ? <><span><strong>+{evidence.points}</strong> evidence points</span><span>from {plural(evidence.incidents, 'incident')} in {evidence.days} days</span></>
+            : <span>No incidents in the last {evidence.days} days</span>}
+          {evidence.lastMoveWasEntry
+            ? <span>Last move <strong>to 2 min</strong> by editorial decision</span>
+            : evidence.lastMovement && <span>Last move <strong>{movementText(evidence.lastMovement.seconds)}</strong> on {dateLabel(evidence.lastMovement.date)}</span>}
+        </p>
       </div>
-      <a className="event-horizon-callout" href="#/methodology/event-horizon" aria-label="Event Horizon at 02:00: point of no return. Read the methodology">
-        <span className="event-horizon-callout-title">EVENT HORIZON</span>
-        <strong>02:00</strong>
-        <span className="event-horizon-callout-caption">POINT OF NO RETURN</span>
+    </div>
+    <div className="clock-instrument">
+      <div className="clock-visual" role="img" aria-label={visualLabel}>
+        <svg className="orbit-svg" viewBox={`0 0 ${size} ${viewHeight}`} fill="none" aria-hidden="true" focusable="false">
+          <defs>
+            <radialGradient id="orbit-lens" gradientUnits="userSpaceOnUse" cx={centre} cy={centre} r={lensRadius}>
+              <stop offset="0" stopColor="var(--void)" />
+              <stop offset={Math.min(1, orbit.horizonRadius / lensRadius)} stopColor="var(--void)" stopOpacity=".9" />
+              <stop offset="1" stopColor="var(--void)" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="orbit-ember-glow"><stop stopColor="var(--ember-soft)" stopOpacity=".6" /><stop offset="1" stopColor="var(--ember-soft)" stopOpacity="0" /></radialGradient>
+            <filter id="orbit-rim-glow" x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB"><feGaussianBlur stdDeviation="5" /></filter>
+            <clipPath id="orbit-clip"><circle cx={centre} cy={centre} r={horizonActive ? radius + 1 : radius + 28} /></clipPath>
+          </defs>
+          <circle cx={centre} cy={centre} r={lensRadius} fill="url(#orbit-lens)" />
+          {!horizonActive && <circle className="orbit-start-ring" cx={centre} cy={centre} r={radius} />}
+          <circle className="orbit-horizon" cx={centre} cy={centre} r={orbit.horizonRadius} />
+          {horizonActive && <circle className="orbit-horizon-glow" cx={centre} cy={centre} r={orbit.horizonRadius} filter="url(#orbit-rim-glow)" />}
+          <circle className="orbit-current-ring" cx={centre} cy={centre} r={orbit.currentRadius} />
+          <g clipPath="url(#orbit-clip)">
+            <g className="orbit-trail">
+              {orbit.segments.map((segment, index) => <polyline key={index} points={pointList(segment.points)} strokeOpacity={recency(segment.ageDays, 75, .26, .9)} />)}
+            </g>
+            <g className="orbit-dots">
+              {orbit.dots.map((dot) => dot.moved
+                ? <circle key={dot.id} cx={dot.x.toFixed(1)} cy={dot.y.toFixed(1)} r={dotRadius(dot).toFixed(2)} fillOpacity={recency(dot.ageDays, 40, .35, 1)} />
+                : <circle key={dot.id} className="is-still" cx={dot.x.toFixed(1)} cy={dot.y.toFixed(1)} r={dotRadius(dot)} />)}
+            </g>
+          </g>
+          {horizonActive && <circle className="orbit-midnight" cx={centre} cy={centre} r="2" />}
+          {orbit.entry && <path className="orbit-entry" d={`M${orbit.entry.x.toFixed(1)} ${(orbit.entry.y - 6).toFixed(1)}l6 6-6 6-6-6Z`} />}
+          <g className="orbit-ember" transform={`translate(${orbit.position.x.toFixed(1)} ${orbit.position.y.toFixed(1)})`}>
+            <circle r="22" fill="url(#orbit-ember-glow)" />
+            <circle className="orbit-ember-ring" r="9" />
+            <circle className="orbit-ember-core" r="5" />
+          </g>
+        </svg>
+        {horizonActive
+          ? <span className="orbit-label orbit-midnight-label" style={{ top: `calc(${toTop(centre)} + 18px)` }} aria-hidden="true">MIDNIGHT</span>
+          : <span className="orbit-label orbit-start-label" style={{ top: toTop(labelY) }} aria-hidden="true">START · 15 MIN · {dateLabel(orbit.originDate, true).toUpperCase()}</span>}
+      </div>
+      {orbit.dots.length > 0 && <OrbitExplorer dots={orbit.dots} incidents={dataset.incidents} />}
+      <a className="event-horizon-callout" href="#/methodology/event-horizon" style={{ top: toTop(horizonActive ? labelY : centre) }} aria-label="Event Horizon at 2 minutes to midnight: the point of no return. Read the methodology">
+        {horizonActive ? 'EVENT HORIZON · 2 MIN' : 'EVENT HORIZON'}
       </a>
     </div>
-    {horizonActive && <div className="event-horizon-status is-active">
-      <span className="event-horizon-state"><i />PHASE ACTIVE</span>
-      {dataset.clock.approval?.editorialUrl && <a className="event-horizon-editorial" href={dataset.clock.approval.editorialUrl}>READ THE DECISION</a>}
-    </div>}
-    <div className="clock-panel-bottom"><a href="#/methodology">SHOW THE WORKING</a></div>
+    <div className="clock-panel-bottom">
+      <ul className="orbit-legend">
+        {legendFor(horizonActive).map(({ icon, text }) => <li key={text}>
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false">{icon}</svg>{text}
+        </li>)}
+      </ul>
+      <a href="#/methodology">SHOW THE WORKING</a>
+    </div>
   </div>;
 }

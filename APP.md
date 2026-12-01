@@ -16,6 +16,14 @@ Use Node.js 24 LTS and npm:
 
 ```sh
 npm ci
+npm run dev
+```
+
+Open the local URL Vite prints, normally `http://127.0.0.1:5173`. The page shows live data. The dev server relays `/dataset` and the CSV exports to the public API, because the API refuses browser requests from origins other than the production site. The relay needs no credentials and exists only in the dev server. Builds call the API directly.
+
+To work on the API itself, run it against a database you can reach. The production database accepts only private Railway connections, so a laptop cannot connect to it.
+
+```sh
 npm run dev:api
 ```
 
@@ -210,7 +218,7 @@ The API and frontend both import the shared calibration code, so deploy the Rail
 
 After approval, only post-boundary incidents with published scores of at least 10 contribute. If `E` is the sum of those eligible scores, `T = 120 × 2^(-E / 250)`. Lower-scoring records stay visible. The 250-point half-scale is fixed and separately documented; earlier incidents are not processed again under the new scale. `totalPoints` and per-incident `cumulativePoints` retain all published scores, while `clock.phasePoints`, `phaseCumulativePoints` and `effectivePoints` record the points used for movement.
 
-Near the boundary, the approach readout shows `>02:00`, preserving the distinction between approaching and entering it. After entry, the interface shows `<00:01` below one second. Numeric representation floors preserve a positive distance and eligible movement at extreme totals. The phase marker at 86.67% of the dial refers to the 15-minute display window; it is not a percentage of control lost.
+Near the boundary, the approach readout shows `>02:00` (on the homepage, `> 02 min 00 sec`), preserving the distinction between approaching and entering it. After entry, the interface shows `<00:01` below one second. Numeric representation floors preserve a positive distance and eligible movement at extreme totals. On the homepage orbit, the Event Horizon disc marks 02:00 and distance from the centre orders the time left; neither is a percentage of control lost.
 
 For an incident with a published score of `s`:
 

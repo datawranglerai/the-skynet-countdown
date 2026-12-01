@@ -14,6 +14,9 @@ import {
   editorialContentFingerprint,
   editorialFingerprint,
   formatTime,
+  formatTimeParts,
+  formatReading,
+  formatSpokenTime,
   formatGapClosedPercent,
   formatPressure,
   HISTORICAL_MANIFEST,
@@ -762,6 +765,24 @@ test('the approach closes the window above two minutes every 1,000 points withou
   assert.equal(formatTime(2130.1775), '35:30');
   assert.equal(formatTime(0.99), '<00:01');
   assert.throws(() => formatTime(-0.1), /non-negative finite/);
+});
+
+test('the homepage reading uses units and keeps the boundary rules of formatTime', () => {
+  assert.deepEqual(formatTimeParts(calculateClock(113).remainingSeconds), { qualifier: '', minutes: '14', seconds: '01' });
+  assert.equal(formatReading(calculateClock(113).remainingSeconds), '14 min 01 sec');
+  assert.equal(formatReading(120.4), '> 02 min 00 sec');
+  assert.equal(formatReading(120), '02 min 00 sec');
+  assert.equal(formatReading(0.99), '< 00 min 01 sec');
+  assert.equal(formatSpokenTime(669.25), '11 minutes 9 seconds');
+  assert.equal(formatSpokenTime(120.4), 'just over 2 minutes');
+  assert.equal(formatSpokenTime(61), '1 minute 1 second');
+  assert.equal(formatSpokenTime(41), '41 seconds');
+  assert.equal(formatSpokenTime(0.4), 'under 1 second');
+  for (const seconds of [0.5, 1, 59.5, 119.6, 120, 120.2, 120.5, 669.25, 900]) {
+    const parts = formatTimeParts(seconds);
+    assert.equal(formatTime(seconds), `${parts.qualifier}${parts.minutes}:${parts.seconds}`);
+  }
+  assert.throws(() => formatReading(Number.NaN), /non-negative finite/);
 });
 
 test('event impact is a constant proportional closure of the gap above the Event Horizon', () => {

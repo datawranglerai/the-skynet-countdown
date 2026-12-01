@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { makeApiDatasetFixture } from './fixtures/api-dataset';
 import { applyClockLedger } from '../src/lib/clock-ledger';
-import { formatTime } from '../src/lib/calibration';
+import { formatReading } from '../src/lib/calibration';
 import { calculateRiskScore } from '../src/lib/scoring';
 import type { Dataset, EventHorizonApproval } from '../src/lib/types';
 
@@ -49,8 +49,9 @@ test('calculator previews the ten-point boundary without activating the live clo
   await expect(output).toContainText('01:57');
   await expect(output).toContainText('Local preview only');
   await page.getByRole('link', { name: 'The clock', exact: true }).click();
-  await expect(page.locator('.clock-digits')).toHaveText('14:01');
+  await expect(page.locator('.clock-digits')).toHaveText('14 min 01 sec');
   await expect(page.locator('.event-horizon-status')).toHaveCount(0);
+  await expect(page.locator('.clock-panel')).not.toHaveClass(/has-entered-horizon/);
   await page.locator('.clock-panel').screenshot({ path: testInfo.outputPath('approach-clock.png') });
 });
 
@@ -58,9 +59,19 @@ test('approved state publishes its decision and keeps lower-scoring incidents vi
   const fixture = approvedFixture();
   await page.route('https://api.skynetcountdown.org/dataset', route => route.fulfill({ json: fixture }));
   await page.goto('/');
-  await expect(page.locator('.clock-digits')).toHaveText(formatTime(fixture.remainingSeconds));
-  await expect(page.locator('.event-horizon-state')).toHaveText('PHASE ACTIVE');
+  await expect(page.locator('.clock-digits')).toHaveText(formatReading(fixture.remainingSeconds));
+  await expect(page.locator('.event-horizon-state')).toHaveText('EVENT HORIZON PHASE');
   await expect(page.getByRole('link', { name: 'READ THE DECISION' })).toHaveAttribute('href', fixture.clock.approval!.editorialUrl);
+  // Inside the Event Horizon the disc fills the frame: the entry is marked on the rim and midnight sits at the centre.
+  await expect(page.locator('.clock-panel')).toHaveClass(/has-entered-horizon/);
+  await expect(page.locator('.orbit-entry')).toBeVisible();
+  await expect(page.locator('.orbit-start-ring')).toHaveCount(0);
+  await expect(page.locator('.orbit-midnight-label')).toHaveText('MIDNIGHT');
+  await expect(page.locator('.clock-visual')).toHaveAttribute('aria-label', /Event Horizon phase is active following a published human decision/);
+  const afterEntry = fixture.incidents.slice(fixture.incidents.findIndex(incident => incident.id === fixture.clock.transition!.afterIncidentId) + 1);
+  await expect(page.locator('.orbit-dots circle')).toHaveCount(afterEntry.length);
+  await expect(page.getByRole('link', { name: /Event Horizon at 2 minutes to midnight/ })).toHaveText('EVENT HORIZON · 2 MIN');
+  await expect(page.locator('.orbit-legend')).toContainText('The red rim is the Event Horizon');
   await expect(page.locator('.timeline-transition-marker')).toBeVisible();
   await page.locator('.hero').screenshot({ path: testInfo.outputPath('active-clock.png') });
   await page.getByRole('link', { name: 'Incident archive', exact: true }).click();
@@ -93,7 +104,9 @@ test('an approval at the latest incident labels the separate jump to two minutes
   expect(fixture.incidents.at(-1)!.remainingSeconds).toBeGreaterThan(120);
   await page.route('https://api.skynetcountdown.org/dataset', route => route.fulfill({ json: fixture }));
   await page.goto('/');
-  await expect(page.locator('.clock-digits')).toHaveText('02:00');
+  await expect(page.locator('.clock-digits')).toHaveText('02 min 00 sec');
+  await expect(page.locator('.clock-momentum')).toContainText('Last move to 2 min by editorial decision');
+  await expect(page.locator('.orbit-dots circle')).toHaveCount(0);
   await expect(page.locator('.timeline-chart')).toHaveAttribute('aria-label', /reaches 02:00.*marked separately/);
   await expect(page.locator('.timeline-transition-marker text')).toHaveAttribute('text-anchor', 'end');
   await page.locator('.timeline-chart-wrap').screenshot({ path: testInfo.outputPath('latest-entry-timeline.png') });
@@ -117,21 +130,22 @@ test('near the boundary the clock stays above two minutes and its longer readout
   expect(data.remainingSeconds).toBeGreaterThan(120);
   await page.route('https://api.skynetcountdown.org/dataset', route => route.fulfill({ json: data }));
   await page.goto('/');
-  await expect(page.locator('.clock-digits')).toHaveText('>02:00');
+  await expect(page.locator('.clock-digits')).toHaveText('> 02 min 00 sec');
   await expect(page.locator('.event-horizon-status')).toHaveCount(0);
+  // No score can cross the boundary: without a decision the orbit stays in the approach view.
+  await expect(page.locator('.clock-panel')).not.toHaveClass(/has-entered-horizon/);
+  await expect(page.locator('.orbit-entry')).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
   const readoutFits = await page.locator('.clock-digits').evaluate(element => {
     const range = document.createRange();
     range.selectNodeContents(element);
-    return range.getBoundingClientRect().width < element.closest('.clock-instrument')!.getBoundingClientRect().width * 0.66;
+    return range.getBoundingClientRect().width <= element.closest('.clock-panel')!.getBoundingClientRect().width;
   });
   expect(readoutFits).toBe(true);
-  const arcLength = await page.locator('.event-horizon-arc').evaluate(element => (element as SVGPathElement).getTotalLength());
-  expect(arcLength).toBeLessThan(215); // Only the reserved 48-degree outer arc is marked.
   await page.locator('.clock-panel').screenshot({ path: testInfo.outputPath('near-boundary-clock.png') });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 
-  // At the left/right of the dial, the endpoint must not cover the time readout.
+  // Wherever the position sits on the orbit, the reading above it stays clear of the instrument.
   for (const count of [29, 170]) {
     const sideIncidents = incidents.slice(0, count);
     const sideLedger = applyClockLedger(sideIncidents.map(incident => ({ id: incident.id, date: incident.assessment.date, score: incident.scoring.totalPoints })), null);
@@ -141,16 +155,16 @@ test('near the boundary the clock stays above two minutes and its longer readout
       incidents: sideIncidents.map((incident, index) => ({ ...incident, ...sideLedger.entries[index], routeAliases: undefined })),
     });
     await page.reload();
-    await expect(page.locator('.clock-digits')).toHaveText(formatTime(data.remainingSeconds));
+    await expect(page.locator('.clock-digits')).toHaveText(formatReading(data.remainingSeconds));
     await page.evaluate(() => document.fonts.ready);
     const overlaps = await page.evaluate(() => {
       const range = document.createRange();
       range.selectNodeContents(document.querySelector('.clock-digits')!);
       const digits = range.getBoundingClientRect();
-      const marker = document.querySelector('.clock-position-backplate')!.getBoundingClientRect();
-      return digits.left < marker.right && digits.right > marker.left && digits.top < marker.bottom && digits.bottom > marker.top;
+      const instrument = document.querySelector('.clock-instrument')!.getBoundingClientRect();
+      return digits.left < instrument.right && digits.right > instrument.left && digits.top < instrument.bottom && digits.bottom > instrument.top;
     });
-    expect(overlaps, `Position marker must clear ${formatTime(data.remainingSeconds)}`).toBe(false);
+    expect(overlaps, `The reading must clear the orbit at ${formatReading(data.remainingSeconds)}`).toBe(false);
     await page.locator('.clock-panel').screenshot({ path: testInfo.outputPath(`side-position-${count}.png`) });
   }
 });

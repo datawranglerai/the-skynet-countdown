@@ -235,7 +235,7 @@ Within the approach phase, a two-point event closes 0.14% of the remaining gap t
 
 Within a fixed phase and fixed set of eligible scores, final time depends on the point sum. Ordering changes per-incident seconds. The approved chronology boundary determines which phase applies. Corrections and grouping recompute the affected ledger; a correction to the approval anchor's date requires a renewed decision. A mistaken entry can be revoked through a published correction and a deliberate policy change, restoring the approach calculation from the preserved records. This is not passive recovery or a negative score for constructive news.
 
-The dial and pressure index always use `P(T)`, the fraction of the original 900-second display window consumed. The 02:00 boundary sits at 86.67% around the dial. Before approval the underlying reading remains below that position; a rounded pressure label may read 86.7 while the clock still reads `>02:00`. The final phase covers the remaining arc. Neither pressure nor arc position measures the percentage of human control lost.
+The pressure index always uses `P(T)`, the fraction of the original 900-second display window consumed; the 02:00 boundary sits at 86.67%. Before approval the underlying reading remains above 02:00; a rounded pressure value may read 86.7 while the clock still reads `>02:00`. The homepage orbit orders the same time by distance from its centre: the approach spans the band between the start ring and the Event Horizon disc, and the final two minutes sit inside the disc. Neither pressure nor orbit position measures the percentage of human control lost.
 
 ### Numerical and display behaviour
 
