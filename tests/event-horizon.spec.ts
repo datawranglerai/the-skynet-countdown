@@ -72,7 +72,6 @@ test('approved state publishes its decision and keeps lower-scoring incidents vi
   await expect(page.locator('.orbit-dots circle')).toHaveCount(afterEntry.length);
   await expect(page.getByRole('link', { name: /Event Horizon at 2 minutes to midnight/ })).toHaveText('EVENT HORIZON · 2 MIN');
   await expect(page.locator('.orbit-legend')).toContainText('The red rim is the Event Horizon');
-  await expect(page.locator('.timeline-transition-marker')).toBeVisible();
   await page.locator('.hero').screenshot({ path: testInfo.outputPath('active-clock.png') });
   await page.getByRole('link', { name: 'Incident archive', exact: true }).click();
   const below = fixture.incidents.find(incident => incident.clockPhase === 'event-horizon' && incident.scoring.totalPoints === 9)!;
@@ -107,9 +106,8 @@ test('an approval at the latest incident labels the separate jump to two minutes
   await expect(page.locator('.clock-digits')).toHaveText('02 min 00 sec');
   await expect(page.locator('.clock-momentum')).toContainText('Last move to 2 min by editorial decision');
   await expect(page.locator('.orbit-dots circle')).toHaveCount(0);
-  await expect(page.locator('.timeline-chart')).toHaveAttribute('aria-label', /reaches 02:00.*marked separately/);
-  await expect(page.locator('.timeline-transition-marker text')).toHaveAttribute('text-anchor', 'end');
-  await page.locator('.timeline-chart-wrap').screenshot({ path: testInfo.outputPath('latest-entry-timeline.png') });
+  await expect(page.locator('.orbit-entry')).toBeVisible();
+  await page.locator('.clock-panel').screenshot({ path: testInfo.outputPath('latest-entry-orbit.png') });
 });
 
 test('near the boundary the clock stays above two minutes and its longer readout fits', async ({ page }, testInfo) => {
@@ -139,13 +137,13 @@ test('near the boundary the clock stays above two minutes and its longer readout
   const readoutFits = await page.locator('.clock-digits').evaluate(element => {
     const range = document.createRange();
     range.selectNodeContents(element);
-    return range.getBoundingClientRect().width <= element.closest('.clock-panel')!.getBoundingClientRect().width;
+    return range.getBoundingClientRect().width <= element.closest('.clock-head')!.getBoundingClientRect().width;
   });
   expect(readoutFits).toBe(true);
   await page.locator('.clock-panel').screenshot({ path: testInfo.outputPath('near-boundary-clock.png') });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 
-  // Wherever the position sits on the orbit, the reading above it stays clear of the instrument.
+  // Wherever the position sits on the orbit, the reading beside or above it stays clear of the instrument.
   for (const count of [29, 170]) {
     const sideIncidents = incidents.slice(0, count);
     const sideLedger = applyClockLedger(sideIncidents.map(incident => ({ id: incident.id, date: incident.assessment.date, score: incident.scoring.totalPoints })), null);

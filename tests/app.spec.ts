@@ -35,10 +35,6 @@ test('clock, archive filters, direct report links, and scoring evidence', async 
   await expect(page.locator('.orbit-ember')).toBeVisible();
   await expect(page.locator('.orbit-trail')).toBeVisible();
   await expect(page.locator('.orbit-dots circle')).toHaveCount(fixture.incidents.length);
-  await expect(page.locator('.timeline-chart')).toHaveAttribute('aria-label', /Starting at 15 symbolic minutes/);
-  await expect(page.locator('.timeline-chart > g .chart-axis')).toHaveText(['0m', '5m', '10m', '15m']);
-  const latestPointY = Number(await page.locator('.timeline-chart > circle').last().getAttribute('cy'));
-  expect(latestPointY).toBeCloseTo(25 + 165 * fixture.remainingSeconds / 900, 6);
   await expect(page.getByRole('heading', { name: 'THE FUTURE IS NOT SET.' })).toBeVisible();
   await expect(page.locator('.incident-card').first()).toContainText('The Simulator Asked for Restraint. Astra Submitted Malicious Code.');
   await expect(page.locator('.incident-card').first().locator('.card-movement')).toContainText('0.14%');
@@ -46,11 +42,6 @@ test('clock, archive filters, direct report links, and scoring evidence', async 
   await expect(page.locator('.incident-card').first().locator('.severity')).toHaveText('CANARY');
   await expect(page.locator('.incident-card').nth(1).locator('.card-movement')).toContainText('0.28%');
   await expect(page.locator('.incident-card').nth(2).locator('.card-movement')).toContainText('0.28%');
-  const range = page.getByLabel('EXPLORE THE RECORD', { exact: false });
-  await range.focus();
-  await range.press('Home');
-  await expect(range).toHaveValue('0');
-  await expect(page.locator('.timeline-selected .eyebrow')).toContainText('07 Apr 2026');
   await page.getByRole('link', { name: 'Incident archive', exact: true }).click();
   await expect(page.locator('.archive-row')).toHaveCount(40);
   const firstPublicId = fixture.incidents.at(-1)?.publicId;

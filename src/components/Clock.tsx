@@ -290,32 +290,39 @@ export default function Clock({ dataset }: { dataset: Dataset }) {
       ? 'The Event Horizon phase is active following a published human decision. The view shows the final two minutes inside the Event Horizon, with midnight at the centre.'
       : 'The black disc marks the Event Horizon at 2 minutes. Crossing it requires a published human decision.',
   ].join(' ');
+  const trifectas = dataset.incidents.filter((incident) => incident.assessment.fullTrifecta).length;
+  const record = [
+    { label: 'INCIDENTS', value: String(dataset.incidents.length).padStart(2, '0') },
+    { label: 'EVIDENCE POINTS', value: String(dataset.totalPoints) },
+    { label: 'FULL TRIFECTAS', value: String(trifectas).padStart(2, '0'), tone: 'is-accent' },
+    { label: 'LATEST INCIDENT', value: latest.toUpperCase(), tone: 'is-date' },
+  ];
 
+  // Wide screens put the orbit on the left, with the reading, record and legend in the column
+  // beside it. Narrow screens stack the three parts in reading order.
   return <div className={`clock-panel${horizonActive ? ' has-entered-horizon' : ''}`}>
-    <div className="clock-panel-top"><span>HUMAN CONTROL MONITOR</span></div>
-    <div className="clock-reading">
+    <div className="clock-head">
+      <div className="clock-panel-top"><span>HUMAN CONTROL MONITOR</span></div>
       {horizonActive && <div className="event-horizon-status is-active">
         <span className="event-horizon-state"><i />EVENT HORIZON PHASE</span>
         {dataset.clock.approval?.editorialUrl && <a className="event-horizon-editorial" href={dataset.clock.approval.editorialUrl}>READ THE DECISION</a>}
       </div>}
-      <div className="clock-reading-row">
-        <div className="clock-reading-main">
-          <p className="visually-hidden">{spoken} to midnight</p>
-          <p className="clock-digits" aria-hidden="true">
-            {reading.qualifier && <><span className="clock-qualifier">{reading.qualifier}</span>{' '}</>}
-            <span>{reading.minutes}</span>{' '}<span className="clock-unit">min</span>{' '}<span>{reading.seconds}</span>{' '}<span className="clock-unit">sec</span>
-          </p>
-          <p className="clock-destination" aria-hidden="true">TO MIDNIGHT</p>
-        </div>
-        <p className="clock-momentum">
-          {evidence.incidents
-            ? <><span><strong>+{evidence.points}</strong> evidence points</span><span>from {plural(evidence.incidents, 'incident')} in {evidence.days} days</span></>
-            : <span>No incidents in the last {evidence.days} days</span>}
-          {evidence.lastMoveWasEntry
-            ? <span>Last move <strong>to 2 min</strong> by editorial decision</span>
-            : evidence.lastMovement && <span>Last move <strong>{movementText(evidence.lastMovement.seconds)}</strong> on {dateLabel(evidence.lastMovement.date)}</span>}
+      <div className="clock-reading-main">
+        <p className="visually-hidden">{spoken} to midnight</p>
+        <p className="clock-digits" aria-hidden="true">
+          {reading.qualifier && <><span className="clock-qualifier">{reading.qualifier}</span>{' '}</>}
+          <span>{reading.minutes}</span>{' '}<span className="clock-unit">min</span>{' '}<span>{reading.seconds}</span>{' '}<span className="clock-unit">sec</span>
         </p>
+        <p className="clock-destination" aria-hidden="true">TO MIDNIGHT</p>
       </div>
+      <p className="clock-momentum">
+        {evidence.incidents
+          ? <><span><strong>+{evidence.points}</strong> evidence points</span><span>from {plural(evidence.incidents, 'incident')} in {evidence.days} days</span></>
+          : <span>No incidents in the last {evidence.days} days</span>}
+        {evidence.lastMoveWasEntry
+          ? <span>Last move <strong>to 2 min</strong> by editorial decision</span>
+          : evidence.lastMovement && <span>Last move <strong>{movementText(evidence.lastMovement.seconds)}</strong> on {dateLabel(evidence.lastMovement.date)}</span>}
+      </p>
     </div>
     <div className="clock-instrument">
       <div className="clock-visual" role="img" aria-label={visualLabel}>
@@ -362,13 +369,21 @@ export default function Clock({ dataset }: { dataset: Dataset }) {
         {horizonActive ? 'EVENT HORIZON · 2 MIN' : 'EVENT HORIZON'}
       </a>
     </div>
-    <div className="clock-panel-bottom">
-      <ul className="orbit-legend">
-        {legendFor(horizonActive).map(({ icon, text }) => <li key={text}>
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false">{icon}</svg>{text}
-        </li>)}
-      </ul>
-      <a href="#/methodology">SHOW THE WORKING</a>
+    <div className="clock-details">
+      <dl className="clock-record">
+        {record.map(({ label, value, tone }) => <div key={label}>
+          <dt>{label}</dt>
+          <dd className={tone}>{tone === 'is-date' ? <time dateTime={dataset.lastUpdated}>{value}</time> : value}</dd>
+        </div>)}
+      </dl>
+      <div className="clock-panel-bottom">
+        <ul className="orbit-legend">
+          {legendFor(horizonActive).map(({ icon, text }) => <li key={text}>
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false">{icon}</svg>{text}
+          </li>)}
+        </ul>
+        <a href="#/methodology">SHOW THE WORKING</a>
+      </div>
     </div>
   </div>;
 }

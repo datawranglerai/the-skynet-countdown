@@ -452,7 +452,7 @@ The writer prompt asks for a short factual account and a separate analytical tak
 | [db/001_events_and_history.sql](db/001_events_and_history.sql) | Stable identities, canonical pointers and append-only version capture |
 | [src/lib/dataset.ts](src/lib/dataset.ts), [manifest.ts](src/lib/manifest.ts) | Audited archived CSV interpretation and migration fixture |
 | [src/pages/Methodology.tsx](src/pages/Methodology.tsx) | Public explanation, examples, calculator, provenance and limitations |
-| [src/components/Clock.tsx](src/components/Clock.tsx), [Timeline.tsx](src/components/Timeline.tsx) | Baseline labels, pressure display and historical chart |
+| [src/components/Clock.tsx](src/components/Clock.tsx) | The reading, the Decaying Orbit of the record and its incident explorer |
 | [Saved n8n scorer](<n8n/Skynet Countdown v1.2.json>) | Evidence collection and AI assessment instructions; verify the deployed workflow separately |
 
 ### Reproduce example D
@@ -490,7 +490,7 @@ Expected values: score **9**, severity **CRITICAL**, gap **0.62%**, movement **4
 - Calibration and ledger tests cover both asymptotes, halvings, phase eligibility, explicit approval, separate transition movement, invalid metadata, frozen chronology/aliases, corrections, zero scores and extreme numeric limits.
 - Data tests cover duplicates, revisions, canonical selection, version references and newly appended evidence.
 - `npm run lint` and `npm run build` check source quality, types and the static bundle.
-- `npm run test:e2e` checks the rendered clock, history scale, incident views, calculator, source links and data refresh behaviour on desktop and mobile.
+- `npm run test:e2e` checks the rendered clock and orbit, incident views, calculator, source links and data refresh behaviour on desktop and mobile.
 - PostgreSQL integration tests require an isolated local `TEST_DATABASE_URL`; without it the database-specific tests skip. They must not be pointed at the live database. Setup and operational checks are in [APP.md](APP.md).
 
 Key test files are [data-engine.test.ts](src/lib/data-engine.test.ts), [storage.test.ts](server/storage.test.ts), [migration.integration.test.ts](server/migration.integration.test.ts), [http.test.ts](server/http.test.ts) and [app.spec.ts](tests/app.spec.ts).

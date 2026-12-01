@@ -130,9 +130,8 @@ Pageviews follow the site's hash routes for the clock, archive, individual repor
 
 | Event path | Interaction |
 | --- | --- |
-| `click/<area>/<destination>` | Links in the header, clock, timeline, recent incidents, archive, incident report, methodology and footer. Includes report opens, original sources, GitHub, contributions, donations, image credits and CSV downloads. |
+| `click/<area>/<destination>` | Links in the header, clock, recent incidents, archive, incident report, methodology and footer. Includes report opens, original sources, GitHub, contributions, donations, image credits and CSV downloads. |
 | `archive/severity/<value>`, `archive/sort/<value>`, `archive/leading/on` or `off` | Archive filter and sort changes. |
-| `timeline/explore` | First change to the selected timeline incident during a visit to the clock. |
 | `methodology/worked-example` | Selecting an assessment in the worked examples. |
 | `calculator/use`, `calculator/phase/<phase>`, `calculator/reset` | First calculator use during a methodology visit, phase switches and resets. |
 | `soundtrack/on`, `soundtrack/off` | Requests to enable or disable the soundtrack; these count toggle actions, not successful playback. |
