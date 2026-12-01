@@ -174,10 +174,6 @@ test('tracks deliberate control use without recording search text or every calcu
     HTMLMediaElement.prototype.pause = () => {};
   });
   await page.goto(SITE);
-  const range = page.getByLabel('EXPLORE THE RECORD', { exact: false });
-  await range.focus();
-  await range.press('Home');
-  await range.press('ArrowRight');
   const soundtrack = page.getByRole('switch', { name: 'Background soundtrack' });
   await soundtrack.click();
   await soundtrack.click();
@@ -194,12 +190,11 @@ test('tracks deliberate control use without recording search text or every calcu
   await page.locator('#worked-example').selectOption({ index: 1 });
   const events = (await hits(page)).filter((hit) => hit.event);
   expect(events.map((hit) => hit.path)).toEqual(expect.arrayContaining([
-    'timeline/explore', 'soundtrack/on', 'soundtrack/off', 'archive/severity/CRITICAL',
+    'soundtrack/on', 'soundtrack/off', 'archive/severity/CRITICAL',
     'archive/sort/score', 'archive/leading/on', 'calculator/use',
     'calculator/phase/event-horizon', 'calculator/reset', 'methodology/worked-example',
   ]));
   expect(events.filter((hit) => hit.path === 'calculator/use')).toHaveLength(1);
-  expect(events.filter((hit) => hit.path === 'timeline/explore')).toHaveLength(1);
   expect(JSON.stringify(events)).not.toContain('private search text');
 });
 

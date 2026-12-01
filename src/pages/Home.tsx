@@ -1,7 +1,6 @@
 import type { Dataset } from '../lib/types';
 import Clock from '../components/Clock';
-import Timeline from '../components/Timeline';
-import { Arrow, dateLabel, FRAMEWORK_REPOSITORY_URL, IncidentCard } from '../components/Shared';
+import { Arrow, FRAMEWORK_REPOSITORY_URL, IncidentCard } from '../components/Shared';
 import ImageCredit from '../components/ImageCredit';
 import robotFigure from '../../assets/optimized/black-and-white-robot.webp';
 
@@ -11,16 +10,12 @@ export default function Home({ dataset }: { dataset: Dataset }) {
   const recent = [...dataset.incidents].reverse().filter((incident) => incident.editorial).slice(0, 3);
   return <>
     <section className="hero container">
-      <div className="hero-copy"><h1>THE FUTURE<br />IS NOT <span>SET.</span></h1><p className="hero-subheading">But we’re keeping score.</p><p className="hero-description">We track AI developments that put human control at risk. Each incident has a score, with the reasons and sources published alongside it.</p><div className="hero-actions"><a className="button button-primary" href="#/incidents">Browse the archive</a><a className="text-link" href="#/methodology">How the clock works</a></div><div className="hero-footnote">THE TERMINATOR REFERENCE IS A JOKE.<br /><span className="footnote-second">THE FOOTNOTES AREN’T.</span></div></div>
+      <div className="hero-band">
+        <h1>THE FUTURE IS NOT <span>SET.</span></h1>
+        <div className="hero-intro"><p className="hero-subheading">But we’re keeping score.</p><p className="hero-description">We track AI developments that put human control at risk. Each incident has a score, with the reasons and sources published alongside it.</p><div className="hero-actions"><a className="button button-primary" href="#/incidents">Browse the archive</a><a className="text-link" href="#/methodology">How the clock works</a></div></div>
+      </div>
       <Clock dataset={dataset} />
     </section>
-    <section className="stats-strip container" aria-label="Dataset summary">
-      <div><span className="stat-number">{String(dataset.incidents.length).padStart(2, '0')}</span><span className="stat-caption">DEVELOPMENTS<br />ON THE RECORD</span></div>
-      <div><span className="stat-number">{dataset.totalPoints}</span><span className="stat-caption">CUMULATIVE<br />EVIDENCE POINTS</span></div>
-      <div><span className="stat-number stat-accent">{String(dataset.incidents.filter((incident) => incident.assessment.fullTrifecta).length).padStart(2, '0')}</span><span className="stat-caption">FULL TRIFECTA<br />DETECTED</span></div>
-      <div className="stat-latest"><span className="stat-caption">LATEST RECORDED EVENT</span><span className="stat-date">{dateLabel(dataset.lastUpdated, true).toUpperCase()}</span></div>
-    </section>
-    <section className="section container" id="trajectory"><div className="section-heading"><div><h2>How the clock has moved.</h2></div><a className="text-link" href="#/methodology">Understand the scale</a></div><Timeline incidents={dataset.incidents} clock={dataset.clock} currentRemainingSeconds={dataset.remainingSeconds} /></section>
     <section className="section section-records container" data-analytics-area="recent-incidents"><div className="section-heading"><div><h2>The latest incidents.</h2></div><a className="text-link" href="#/incidents">All {dataset.incidents.length} developments</a></div><div className="incident-grid">{recent.map((incident) => <IncidentCard incident={incident} key={incident.id} />)}</div></section>
     <section className="manifesto-feature container" aria-labelledby="manifesto-title">
       <div className="manifesto-copy">

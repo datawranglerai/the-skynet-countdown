@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { assessmentCsvFixture, makeApiDatasetFixture, storyCsvFixture } from './fixtures/api-dataset';
-import { calculateClock, calculateGapClosedPercent, calculateMovementSeconds, formatTime } from '../src/lib/calibration';
+import { calculateClock, calculateGapClosedPercent, calculateMovementSeconds, formatReading } from '../src/lib/calibration';
 
 const DATASET_URL = 'https://api.skynetcountdown.org/dataset';
 const fixture = makeApiDatasetFixture();
@@ -28,15 +28,13 @@ test('clock, archive filters, direct report links, and scoring evidence', async 
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await expect(page.locator('.clock-digits')).toHaveText('14:01');
-  await expect(page.locator('.clock-origin')).toContainText('FROM15:00');
-  await expect(page.locator('.clock-eyebrow')).toContainText('CURRENT POSITION');
-  await expect(page.locator('.clock-position-marker')).toBeVisible();
-  await expect(page.locator('.clock-progress-sector')).toBeVisible();
-  await expect(page.locator('.timeline-chart')).toHaveAttribute('aria-label', /Starting at 15 symbolic minutes/);
-  await expect(page.locator('.timeline-chart > g .chart-axis')).toHaveText(['0m', '5m', '10m', '15m']);
-  const latestPointY = Number(await page.locator('.timeline-chart > circle').last().getAttribute('cy'));
-  expect(latestPointY).toBeCloseTo(25 + 165 * fixture.remainingSeconds / 900, 6);
+  await expect(page.locator('.clock-digits')).toHaveText('14 min 01 sec');
+  await expect(page.locator('.clock-destination')).toHaveText('TO MIDNIGHT');
+  await expect(page.locator('.clock-momentum')).toContainText('evidence points');
+  await expect(page.locator('.orbit-start-label')).toHaveText('START · 15 MIN · 06 APR 2026');
+  await expect(page.locator('.orbit-ember')).toBeVisible();
+  await expect(page.locator('.orbit-trail')).toBeVisible();
+  await expect(page.locator('.orbit-dots circle')).toHaveCount(fixture.incidents.length);
   await expect(page.getByRole('heading', { name: 'THE FUTURE IS NOT SET.' })).toBeVisible();
   await expect(page.locator('.incident-card').first()).toContainText('The Simulator Asked for Restraint. Astra Submitted Malicious Code.');
   await expect(page.locator('.incident-card').first().locator('.card-movement')).toContainText('0.14%');
@@ -44,11 +42,6 @@ test('clock, archive filters, direct report links, and scoring evidence', async 
   await expect(page.locator('.incident-card').first().locator('.severity')).toHaveText('CANARY');
   await expect(page.locator('.incident-card').nth(1).locator('.card-movement')).toContainText('0.28%');
   await expect(page.locator('.incident-card').nth(2).locator('.card-movement')).toContainText('0.28%');
-  const range = page.getByLabel('EXPLORE THE RECORD', { exact: false });
-  await range.focus();
-  await range.press('Home');
-  await expect(range).toHaveValue('0');
-  await expect(page.locator('.timeline-selected .eyebrow')).toContainText('07 Apr 2026');
   await page.getByRole('link', { name: 'Incident archive', exact: true }).click();
   await expect(page.locator('.archive-row')).toHaveCount(40);
   const firstPublicId = fixture.incidents.at(-1)?.publicId;
@@ -133,20 +126,22 @@ test('a merged event old route stays canonical after the former child is restore
 test('Event Horizon is marked on the clock and opens its focused methodology section', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
-  await expect(page.locator('.event-horizon-arc')).toBeVisible();
-  await expect(page.locator('.event-horizon-band')).toBeVisible();
-  await expect(page.locator('.event-horizon-tick')).toBeVisible();
+  await expect(page.locator('.orbit-horizon')).toBeVisible();
   await expect(page.locator('.event-horizon-status')).toHaveCount(0);
+  await expect(page.locator('.orbit-entry')).toHaveCount(0);
   await expect(page.locator('.clock-visual')).toHaveAttribute('aria-label', /Crossing it requires a published human decision/);
-  await expect(page.locator('.event-horizon-callout')).toContainText('POINT OF NO RETURN');
-  const callout = page.getByRole('link', { name: /Event Horizon at 02:00/ });
+  await expect(page.locator('.event-horizon-callout')).toHaveText('EVENT HORIZON');
+  const callout = page.getByRole('link', { name: /Event Horizon at 2 minutes to midnight: the point of no return/ });
   for (const width of [1440, 1024, 768, 375, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(() => document.fonts.ready);
     const labelBox = await callout.boundingBox();
     const headerBox = await page.locator('.clock-panel-top').boundingBox();
+    const discBox = await page.locator('.orbit-horizon').boundingBox();
     expect(labelBox!.y, `Callout clearance at ${width}px`).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height + 3);
     expect(labelBox!.height).toBeGreaterThanOrEqual(44);
+    const offCentre = Math.hypot(labelBox!.x + labelBox!.width / 2 - (discBox!.x + discBox!.width / 2), labelBox!.y + labelBox!.height / 2 - (discBox!.y + discBox!.height / 2));
+    expect(offCentre, `Callout centred on the Event Horizon disc at ${width}px`).toBeLessThan(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   }
   await callout.focus();
@@ -230,7 +225,7 @@ test('live dataset failures can recover without inventing a fallback record', as
   await expect(page.locator('.clock-digits')).toHaveCount(0);
   available = true;
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.locator('.clock-digits')).toHaveText('14:01');
+  await expect(page.locator('.clock-digits')).toHaveText('14 min 01 sec');
 });
 
 test('an empty live dataset is reported without rendering a clock', async ({ page }) => {
@@ -259,10 +254,10 @@ test('a failed refresh retains the last good dataset and reports staleness', asy
     else await route.fulfill({ status: 503, body: 'Unavailable' });
   });
   await page.goto('/');
-  await expect(page.locator('.clock-digits')).toHaveText('14:01');
+  await expect(page.locator('.clock-digits')).toHaveText('14 min 01 sec');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page.getByRole('alert')).toContainText('Showing the last successfully loaded record');
-  await expect(page.locator('.clock-digits')).toHaveText('14:01');
+  await expect(page.locator('.clock-digits')).toHaveText('14 min 01 sec');
   await page.getByRole('button', { name: 'Retry now' }).click();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
@@ -312,9 +307,9 @@ test('a successful visible refresh publishes new records without a page reload',
     await route.fulfill({ json: requests === 1 ? fixture : updated, headers: { 'access-control-allow-origin': '*' } });
   });
   await page.goto('/');
-  await expect(page.locator('.clock-digits')).toHaveText('14:01');
+  await expect(page.locator('.clock-digits')).toHaveText('14 min 01 sec');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page.locator('.clock-digits')).toHaveText(formatTime(nextClock.remainingSeconds));
+  await expect(page.locator('.clock-digits')).toHaveText(formatReading(nextClock.remainingSeconds));
   await page.getByRole('link', { name: 'Incident archive', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search incidents' }).fill('SKYNET-2026-0041');
   await expect(page.locator('.archive-row')).toHaveCount(1);

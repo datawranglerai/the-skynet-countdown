@@ -94,12 +94,46 @@ export function formatPressure(pressure: number): string {
   return pressure >= 99.95 ? '<100' : pressure.toFixed(1);
 }
 
-export function formatTime(seconds: number): string {
+export interface TimeParts {
+  /** '>' just above the Event Horizon before approval, '<' below one second, otherwise empty. */
+  qualifier: '' | '>' | '<';
+  minutes: string;
+  seconds: string;
+}
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** Splits symbolic time for display. Near-boundary values never round onto 02:00 or 00:00. */
+export function formatTimeParts(seconds: number): TimeParts {
   requireNonNegativeFinite(seconds, 'Seconds');
-  if (seconds < 1) return '<00:01';
-  if (seconds > CALIBRATION.horizonSeconds && seconds < CALIBRATION.horizonSeconds + 0.5) return '>02:00';
+  if (seconds < 1) return { qualifier: '<', minutes: '00', seconds: '01' };
+  if (seconds > CALIBRATION.horizonSeconds && seconds < CALIBRATION.horizonSeconds + 0.5) {
+    return { qualifier: '>', minutes: pad(Math.floor(CALIBRATION.horizonSeconds / 60)), seconds: pad(CALIBRATION.horizonSeconds % 60) };
+  }
   const rounded = Math.round(seconds);
-  const minutes = Math.floor(rounded / 60);
-  const remainder = rounded % 60;
-  return `${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`;
+  return { qualifier: '', minutes: pad(Math.floor(rounded / 60)), seconds: pad(rounded % 60) };
+}
+
+export function formatTime(seconds: number): string {
+  const parts = formatTimeParts(seconds);
+  return `${parts.qualifier}${parts.minutes}:${parts.seconds}`;
+}
+
+/** The homepage reading uses units rather than a colon so it cannot be mistaken for a time of day. */
+export function formatReading(seconds: number): string {
+  const parts = formatTimeParts(seconds);
+  return `${parts.qualifier ? `${parts.qualifier} ` : ''}${parts.minutes} min ${parts.seconds} sec`;
+}
+
+/** Symbolic time for screen readers, e.g. "11 minutes 9 seconds" or "just over 2 minutes". */
+export function formatSpokenTime(seconds: number): string {
+  const parts = formatTimeParts(seconds);
+  if (parts.qualifier === '<') return 'under 1 second';
+  const minutes = Number(parts.minutes);
+  const remainder = Number(parts.seconds);
+  const words = [
+    minutes ? `${minutes} minute${minutes === 1 ? '' : 's'}` : '',
+    remainder || !minutes ? `${remainder} second${remainder === 1 ? '' : 's'}` : '',
+  ].filter(Boolean).join(' ');
+  return parts.qualifier === '>' ? `just over ${words}` : words;
 }
